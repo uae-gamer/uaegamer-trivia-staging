@@ -374,7 +374,12 @@ export async function mountArena(ctx, route) {
     if(!q)return;
     const row=node('div','ar-meta',badge(phaseName(p)),state.category?badge(categoryName(state.category)):null);
     if(['active','expired','paused'].includes(p)){clockEl=node('span','ar-timer');clockEl.setAttribute('role','timer');row.append(clockEl);}
-    const title=node('h2','ar-prompt',localized(q,language));title.dir=language==='ar'?'rtl':'ltr';
+    function contentNode(tag,cls,record){
+      const text=node(tag,cls,localized(record,language));
+      text.lang=typeof record==='object' && record && !record[language] && record[language==='ar'?'en':'ar'] ? (language==='ar'?'en':'ar') : language;
+      text.dir=text.lang==='ar'?'rtl':'ltr';return text;
+    }
+    const title=contentNode('h2','ar-prompt',q);
     stage.append(row,title);media(q,stage);
     const choose=p==='active'&&canPlay;
     const grid=node('div','ar-choices'),opts=q.options||[];
@@ -384,7 +389,7 @@ export async function mountArena(ctx, route) {
     for(const [i,o] of opts.entries()){
       const chosen=committed?state.selected===o.id:choose && choice===o.id;
       const el=node(choose?'button':'div','ar-option',
-        node('span','ar-letter',ar?['أ','ب','ج','د','هـ','و'][i]:String.fromCharCode(65+i)),node('span','',localized(o,language)));
+        node('span','ar-letter',ar?['أ','ب','ج','د','هـ','و'][i]:String.fromCharCode(65+i)),contentNode('span','ar-option-label',o));
       if(p==='revealed' && (o.id===state.correct || o.id===state.selected)){
         const right=o.id===state.correct;el.dataset.result=right?'correct':'incorrect';
         el.append(node('strong','ar-result-label',right?t('✓ Correct answer','✓ الإجابة الصحيحة'):t('✕ Locked answer','✕ الإجابة المثبتة')));
@@ -415,7 +420,7 @@ export async function mountArena(ctx, route) {
       stage.append(node('strong','ar-banner',state.selected==null?t('Time expired · no locked answer','انتهى الوقت · لم تُثبّت إجابة'):
         correct?t('Correct answer','إجابة صحيحة'):t('Incorrect answer','إجابة غير صحيحة')));
       const explanation=localized(state.explanation,language);
-      if(explanation)stage.append(node('p','',explanation));
+      if(explanation)stage.append(contentNode('p','ar-explanation',state.explanation));
     }
   }
   function gameView(m) {

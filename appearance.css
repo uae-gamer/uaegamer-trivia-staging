@@ -1,0 +1,120 @@
+/* Match Arabic by script so bilingual names and prompts work in either UI language.
+   Latin characters fall through to the site's English font. */
+@font-face {
+  font-family: "Noto Sans Arabic";
+  src: url("./fonts/NotoSansArabic-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 500;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF,
+    U+200C-200D, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Noto Sans Arabic";
+  src: url("./fonts/NotoSansArabic-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 501 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF,
+    U+200C-200D, U+FB50-FDFF, U+FE70-FEFF;
+}
+:root {
+  --latin-font: Tahoma, Arial, sans-serif;
+  font-family: "Noto Sans Arabic", var(--latin-font);
+}
+:lang(ar):is(h1,h2,h3,.ar-option-label,.ar-explanation,.ar-score strong) {
+  letter-spacing: 0;
+  line-height: 1.55;
+}
+.hero h1:lang(ar), .arena .ar-prompt:lang(ar) {
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+.ar-option-label { min-width: 0; }
+
+:root[data-design="uae"] {
+  --page: #101a17;
+  --panel: #192822;
+  --panel2: #22372d;
+  --text: #f4faf6;
+  --muted: #b5c8bc;
+  --line: #3e584a;
+  --primary: #13714e;
+  --accent: #82dfaf;
+  --good: #85e3af;
+  --bad: #ffadb3;
+  --warn: #ffcc75;
+  --flag-red: #d9414c;
+}
+:root[data-design="uae"][data-theme="light"] {
+  --page: #f2f6f3;
+  --panel: #ffffff;
+  --panel2: #e7f0e9;
+  --text: #14251c;
+  --muted: #465e50;
+  --line: #bdcfc2;
+  --primary: #096741;
+  --accent: #116144;
+  --good: #086038;
+  --bad: #aa2437;
+  --warn: #855009;
+}
+
+/* A discrete, fixed-orientation hoist and three bands identify the palette.
+   The flag remains left-hoisted in both interface directions. */
+[data-design="uae"] #masthead {
+  position: relative;
+  box-shadow: 0 2px 8px #08180d12;
+}
+[data-design="uae"] #masthead::before {
+  content: "";
+  position: absolute;
+  height: 3px;
+  top: 0;
+  inset-inline: 0;
+  background: linear-gradient(90deg,#bf303c 0 13%,#13714e 13% 42%,#fafbf7 42% 71%,#151a18 71%);
+}
+[data-design="uae"] .hero {
+  background: radial-gradient(ellipse at 80% -20%,#227052 0,transparent 54%),
+    linear-gradient(117deg,#111e19,#153c2e 60%,#101c17);
+  border-color: #366451;
+}
+[data-design="uae"] .hero-copy { border-inline-start: .32rem solid #ce3443; }
+[data-design="uae"] .hero h1 em { color: #b6f0cd; }
+[data-design="uae"] .hero p { color: #d6e8dc; }
+[data-design="uae"] .hero .primary { background: #cbedd6; border-color: #bbd9c4; color: #103121; }
+[data-design="uae"] .hero .outline { background: #163a2d; border-color: #779d88; }
+[data-design="uae"] .stage {
+  background: radial-gradient(ellipse at 50% 70%,#8cdbad44,transparent 66%);
+}
+[data-design="uae"] .stage::before { background: linear-gradient(#b7edcb66,transparent 75%); }
+[data-design="uae"] .stage::after { background: linear-gradient(#edf8e855,transparent 78%); }
+[data-design="uae"] .plinth {
+  background: linear-gradient(160deg,#8ebda1,#377354 68%);
+  box-shadow: 0 7px 0 #477957,0 11px 0 #18261d,0 14px 0 #a9c6ad,0 20px 24px #0b140e;
+}
+[data-design="uae"] .portal .marker { color: var(--accent); background: var(--panel2); }
+[data-design="uae"] .portal:nth-child(2) .marker { background: #43272d; color: #ffb4ba; }
+[data-design="uae"][data-theme="light"] .portal:nth-child(2) .marker { background: #fce9eb; color: #973044; }
+[data-design="uae"] .portal:nth-child(3) .marker { color: #e8ede9; background: #34433b; }
+
+[data-design="uae"] .arena {
+  --a-bg: var(--page); --a-panel: var(--panel); --a-tile: var(--panel2);
+  --a-line: var(--line); --a-text: var(--text); --a-sub: var(--muted);
+  --a-brand: var(--accent); --a-good: var(--good); --a-bad: var(--bad); --a-warn: var(--warn);
+}
+[data-design="uae"] .ar-top { border-block-end: 2px solid var(--line); }
+[data-design="uae"] .ar-top h1 { border-inline-start: .24rem solid var(--flag-red); padding-inline-start: .6rem; }
+[data-design="uae"] .arena .ar-button[data-kind="primary"],
+[data-design="uae"] .bank-tabs [aria-pressed="true"],
+[data-design="uae"] .bank-button.primary { background: var(--primary); color: #fff; border-color: transparent; }
+[data-design="uae"] .bank-workspace :focus-visible { outline-color: var(--warn); }
+[data-design="uae"] .bank-field :is(input[type="checkbox"],input[type="radio"]) { accent-color: var(--primary); }
+[data-design="uae"] .ar-modal::backdrop { background: #08110cb8; }
+[data-design="uae"] .ar-finish { border-block-start: .3rem solid var(--flag-red); }
+@media print {
+  [data-design="uae"] .arena[data-print="certificate"] .ar-cert {
+    border-color: #17593d;
+    border-inline-start: .24cm solid #ac2736;
+  }
+}
