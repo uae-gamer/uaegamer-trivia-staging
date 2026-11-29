@@ -35,9 +35,9 @@ function chrome(route){
  document.documentElement.classList.toggle('motion-off',settings.animations===false);
  const brand=esc(settings.siteName||defaults.siteName);
  const logo=http(settings.logo)||(settings.design==='classic'?'./favicon.svg':'./uae-mark.png');
- head.innerHTML='<button class="wordmark" data-go="" aria-label="'+brand+'"><img alt="" src="'+esc(logo)+'"><span>'+brand+'</span></button><nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+nav('','Home','الرئيسية',route===''?'current':'')+nav('how','How to play','طريقة اللعب',route==='how'?'current':'')+(user?nav('dashboard','My tournaments','بطولاتي',route==='dashboard'?'current':''):'')+(profile?.role==='admin'?nav('admin','Administration','الإدارة'):'')+'</nav><div class="tools">'+btn(lang==='en'?'العربية':'English',lang==='ar'?'English':'العربية','data-action="lang"','quiet')+btn(theme==='dark'?'☀':'☾',theme==='dark'?'☀':'☾','data-action="theme" aria-label="'+t('Switch color theme','تغيير المظهر')+'"')+(user?nav('profile','Profile','حسابي'):nav('login','Log in','دخول','primary'))+'</div>';
+ head.innerHTML='<button class="wordmark" data-go="" aria-label="'+brand+'"><img alt="" src="'+esc(logo)+'"><span>'+brand+'</span></button><nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+nav('','Home','الرئيسية',route===''?'current':'')+nav('how','How to play','طريقة اللعب',route==='how'?'current':'')+(user?nav('dashboard','My games','ألعابي',route==='dashboard'?'current':''):'')+(profile?.role==='admin'?nav('admin','Administration','الإدارة'):'')+'</nav><div class="tools">'+btn(lang==='en'?'العربية':'English',lang==='ar'?'English':'العربية','data-action="lang"','quiet')+btn(theme==='dark'?'☀':'☾',theme==='dark'?'☀':'☾','data-action="theme" aria-label="'+t('Switch color theme','تغيير المظهر')+'"')+(user?nav('profile','Profile','حسابي'):nav('login','Log in','دخول','primary'))+'</div>';
  foot.className='public-foot';foot.innerHTML='<strong>'+brand+'</strong><div>'+nav('faq','FAQ','أسئلة شائعة')+nav('contact','Contact','تواصل معنا')+nav('terms','Terms','الشروط')+nav('privacy','Privacy','الخصوصية')+'</div>';
- document.body.classList.toggle('arena-route',/^(team|manager|watch)\//.test(route));
+ document.body.classList.toggle('arena-route',/^(team|manager|watch|live-play|live-host|live-watch)\//.test(route));
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-action]');if(!b)return;
  if(b.hasAttribute('data-go')){go(b.dataset.go);return;}
@@ -48,9 +48,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-
 });
 document.querySelector('.skip').onclick=e=>{e.preventDefault();root.focus();};
 function home(){
- const portals=[['✦','Host a tournament','استضف بطولة','Set the rules, enter your teams and run the competition.','اختر القواعد وأدخل أسماء الفرق وأدر المنافسة.','create','Create game','إنشاء لعبة'],['⚑','Join your team','انضم لفريقك','Use your team invitation on the device you’ll answer with.','افتح دعوة فريقك على الجهاز الذي ستجيب منه.','join','Join game','الانضمام للعبة'],['▣','Watch the action','شاهد المنافسة','Open the live scoreboard on a phone, TV or projector.','اعرض النتائج المباشرة على الهاتف أو التلفاز أو جهاز العرض.','watch','Watch game','مشاهدة لعبة']];
+ const portals=[['✦','Host a game','استضف لعبة','Choose a game mode, set the rules and invite your players.','اختر نمط اللعبة وحدّد القواعد وادعُ المشاركين.','create','Create game','إنشاء لعبة'],['⚑','Join a game','انضم إلى اللعبة','Enter a session code or open your private team invitation.','أدخل رمز الجلسة أو افتح دعوة فريقك الخاصة.','join','Join game','الانضمام للعبة'],['▣','Watch the action','شاهد المنافسة','Open the live scoreboard on a phone, TV or projector.','اعرض النتائج المباشرة على الهاتف أو التلفاز أو جهاز العرض.','watch','Watch game','مشاهدة لعبة']];
  const customTitle=settings[lang==='ar'?'homeTitleAr':'homeTitleEn'],customIntro=settings[lang==='ar'?'homeTextAr':'homeTextEn'];
- root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t('Take the <em>trivia crown.</em>','من يحصد <em>كأس التحدّي؟</em>'))+'</h1><p>'+esc(customIntro||t('Bring your teams together for a live knockout trivia tournament.','اجمع فرقك لخوض بطولة أسئلة مباشرة بنظام خروج المغلوب.'))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div><div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div></section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+icon+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
+ root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t('Take the <em>trivia crown.</em>','من يحصد <em>كأس التحدّي؟</em>'))+'</h1><p>'+esc(customIntro||t('Bring everyone together for a knockout tournament or a simultaneous quiz.','اجمع المشاركين في بطولة خروج المغلوب أو مسابقة يجيب فيها الجميع معاً.'))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div><div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div></section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+icon+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
 }
 function formPage(en,ar,content,desc='',ad=''){root.innerHTML='<section class="narrow">'+title(en,ar,desc,ad)+'<form class="panel stack">'+content+status+'</form></section>';return root.querySelector('form');}
 function submit(f,fn){f.onsubmit=async e=>{e.preventDefault();if(f.dataset.busy)return;f.dataset.busy='1';const b=f.querySelector('[type=submit]');if(b)b.disabled=true;msg(f,'');try{await fn(new FormData(f));}catch(error){msg(f,err(error));}finally{delete f.dataset.busy;if(b)b.disabled=false;}};}
@@ -76,16 +76,62 @@ function requireUser(route){
  root.innerHTML='<section class="narrow">'+(profile.status==='pending'?title('Awaiting manager approval','بانتظار موافقة الإدارة','Your account is registered. You can open the dashboard once an administrator approves it.','تم تسجيل حسابك. يمكنك فتح لوحة التحكم بعد موافقة الإدارة.'):title('Account suspended','الحساب موقوف','Contact the site operator about reactivation.','تواصل مع مشغّل الموقع لإعادة التفعيل.'))+'<div class="actions">'+nav('profile','My profile','ملفي الشخصي')+nav('contact','Contact','تواصل معنا')+'</div></section>';return false;}
  if(user)return true;sessionStorage.setItem('trivia:return',route);auth('login');return false;}
 function myProfile(){if(!requireUser('profile'))return;const f=formPage('My profile','ملفي الشخصي','<p>'+esc(user.email)+'</p>'+field('name','Display name','الاسم الظاهر','text','required maxlength="80" value="'+esc(profile?.name||user.user_metadata?.name||'')+'"')+'<p>'+t('Account status','حالة الحساب')+' · '+esc(profile?.status==='active'?t('Active','نشط'):phaseName(profile?.status||''))+'</p>'+save('Save changes','حفظ التغييرات')+'<div class="actions">'+nav('recover','Reset password','إعادة تعيين كلمة المرور')+btn('Log out','تسجيل الخروج','id="logout"','danger')+'</div>');submit(f,async v=>{profile=await rpc('trivia_profile',{p_name:String(v.get('name')).trim()});msg(f,t('Profile saved.','تم حفظ الملف الشخصي.'));});f.querySelector('#logout').onclick=async()=>{try{const {error}=await sdk.auth.signOut();if(error)throw error;draft=editing=null;user=profile=null;go('');}catch(e){msg(f,err(e));}};}
-function locate(route){const watch=route==='watch';
- const f=formPage(watch?'Watch a game':'Join a game',watch?'شاهد لعبة':'انضم للعبة',field(watch?'code':'invite',watch?'Session code':'Private team link or session code',watch?'رمز الجلسة':'رابط الفريق الخاص أو رمز الجلسة','text','required maxlength="1024" spellcheck="false" autocapitalize="off"')+save(watch?'Open spectator screen':'Continue',watch?'فتح شاشة الجمهور':'متابعة'),watch?'Enter the code shown by the host.':'Open your team invitation to answer. A session code opens spectator access.',watch?'أدخل الرمز الذي يعرضه المضيف.':'افتح دعوة فريقك للإجابة. يتيح رمز الجلسة المشاهدة فقط.');
- submit(f,async v=>{const raw=String(v.values().next().value).trim();if(!watch&&/^https?:/i.test(raw)){let url;try{url=new URL(raw);}catch{}const path=url?.hash.replace(/^#\/?/,'');if(url?.origin!==location.origin||!/^team\/[a-z\d_-]{3,32}\/[a-z\d-]{8,80}(\/[a-z\d_-]{8,250})?$/i.test(path||''))throw Error(t('Use a private link issued by this site.','استخدم رابط فريق خاصاً صادراً من هذا الموقع.'));go(path);return;}if(!/^[A-Z0-9-]{3,32}$/i.test(raw))throw Error(t('Enter a valid session code.','أدخل رمز جلسة صالحاً.'));go('watch/'+raw.toUpperCase());});
+function modeInfo(){
+ const cfg=settings.liveQuiz||{};
+ return {
+  knockout:{name:t('Knockout Tournament','بطولة خروج المغلوب'),enabled:cfg.knockoutEnabled!==false},
+  live:{name:t(cfg.nameEn||'Live Quiz',cfg.nameAr||'المسابقة المباشرة'),enabled:cfg.liveEnabled!==false,
+   description:t(cfg.descriptionEn||'Individuals or teams answer together and compete for a place on the podium.',cfg.descriptionAr||'يجيب الأفراد أو الفرق في الوقت نفسه ويتنافسون على مراكز منصة التتويج.')}
+ };
+}
+function chooseMode(){
+ const modes=modeInfo();
+ const cards=[
+  ['knockout','⚑',t('Teams take turns choosing questions. Winners advance through the bracket.','تتناوب الفرق على اختيار الأسئلة ويتأهل الفائزون إلى الدور التالي.'),'create-knockout'],
+  ['live','✦',modes.live.description,'live-create']
+ ];
+ root.innerHTML='<section class="wide">'+title('Choose a game mode','اختر نمط اللعبة')+'<div class="form-grid">'+cards.map(([k,icon,desc,r])=>{
+   const m=modes[k],name=esc(m.name);
+   return '<article class="portal"><span class="marker" aria-hidden="true">'+icon+'</span><h2>'+name+'</h2><p>'+esc(desc)+'</p>'+
+    (m.enabled?nav(r,'Create game','إنشاء لعبة','primary'):'<span>'+t('New sessions disabled','إنشاء الجلسات متوقف')+'</span>')+'</article>';
+ }).join('')+'</div></section>';
+}
+function locate(route){
+ const watch=route==='watch';
+ const f=formPage(watch?'Watch a game':'Join a game',watch?'شاهد لعبة':'انضم إلى لعبة',field('locator',watch?'Session code or spectator link':'Session code or invitation link',watch?'رمز الجلسة أو رابط المشاهدة':'رمز الجلسة أو رابط الدعوة','text','required maxlength="1024" spellcheck="false" autocapitalize="off"')+save(watch?'Watch game':'Continue',watch?'مشاهدة اللعبة':'متابعة'));
+ submit(f,async v=>{
+  let code=String(v.get('locator')||'').trim();
+  if(/^https?:/i.test(code)){
+   const url=new URL(code),path=url.hash.replace(/^#\/?/,'');
+   if(url.origin!==location.origin || url.pathname.replace(/\/$/,'')!==location.pathname.replace(/\/$/,''))throw Error(t('Use a link from this site.','استخدم رابطاً من هذا الموقع.'));
+   if(!watch&&/^team\/[a-z\d_-]{3,32}\/[a-z\d-]{8,80}(\/[a-z\d_-]{8,250})?$/i.test(path)){go(path);return;}
+   if(!watch&&/^live-play\/[a-z\d-]{3,32}(\/ticket\/[a-z\d_-]{8,250})?$/i.test(path)){go(path);return;}
+   const match=/^(?:watch|live-watch)\/([a-z\d-]{3,32})$/i.exec(path);
+   if(!match)throw Error(t('Use the session code or the correct invitation.','استخدم رمز الجلسة أو الدعوة المناسبة.'));
+   go(path);return;
+  }
+  if(!/^[A-Z0-9-]{3,32}$/i.test(code))throw Error(t('Enter a valid session code.','أدخل رمز جلسة صالحاً.'));
+  code=code.toUpperCase();
+  const {mode}=await rpc('live_discover',{p_code:code});
+  if(!['live','knockout'].includes(mode))throw Error(t('Session unavailable. Check the code with your host.','الجلسة غير متاحة. تحقق من الرمز مع مدير اللعبة.'));
+  go(mode==='live'?(watch?'live-watch/':'live-play/')+code:'watch/'+code);
+ });
 }
 const phases={draft:['Draft','مسودة'],lobby:['Lobby','الانتظار'],ready:['Ready','جاهزة'],active:['In progress','قيد اللعب'],complete:['Completed','مكتملة'],completed:['Completed','مكتملة'],cancelled:['Cancelled','ملغاة'],suspended:['Suspended','موقوفة'],approved:['Approved','معتمد'],pending:['Pending approval','بانتظار الموافقة'],category:['Category selection','اختيار الفئة'],question:['Question active','السؤال نشط'],revealed:['Answer revealed','تم كشف الإجابة']};
 function phaseName(key){
- const extra={match_ready:['Match ready','المباراة جاهزة'],card:['Question selection','اختيار السؤال'],paused:['Paused','موقوفة مؤقتاً'],locked:['Answer locked','الإجابة مثبّتة'],expired:['Time expired','انتهى الوقت'],exhausted:['More questions needed','يلزم توفير أسئلة']};
+ const extra={intro:['Get ready','استعد'],closed:['Answering closed','انتهت مهلة الإجابة'],leaderboard:['Leaderboard','لوحة الترتيب'],match_ready:['Match ready','المباراة جاهزة'],card:['Question selection','اختيار السؤال'],paused:['Paused','موقوفة مؤقتاً'],locked:['Answer locked','الإجابة مثبّتة'],expired:['Time expired','انتهى الوقت'],exhausted:['More questions needed','يلزم توفير أسئلة']};
  return (phases[key]||extra[key])?t(...(phases[key]||extra[key])):key;}
-async function dashboard(s){if(!requireUser('dashboard'))return;const sessions=await rpc('trivia_sessions');if(s!==serial)return;
- root.innerHTML='<div class="topline">'+title('My tournaments','بطولاتي','Create a competition or resume a previous session.','أنشئ منافسة أو استأنف جلسة سابقة.')+'<div class="actions">'+(settings.privateBanks!==false?nav('banks','Question banks','بنوك الأسئلة'):'')+nav('create','Create game','إنشاء لعبة','primary')+'</div></div><section class="panel items"><h2>'+t('Sessions','الجلسات')+'</h2>'+(sessions.length?sessions.map(x=>'<article class="row session-item"><div><h3>'+esc(x.name)+'</h3><small><bdi class="code">'+esc(x.code)+'</bdi> · '+esc(phaseName(x.phase))+' · '+esc(new Date(x.created_at).toLocaleDateString(lang==='en'?'en-GB':'ar-AE'))+'</small></div>'+nav('manager/'+encodeURIComponent(x.code),'Open control room','فتح لوحة التحكم')+'</article>').join(''):'<p class="lead">'+t('Your tournaments will appear here once you create a game.','ستظهر بطولاتك هنا عند إنشاء أول لعبة.')+'</p>')+'</section>';
+let dashboardOffset=0;
+async function dashboard(s){if(!requireUser('dashboard'))return;const offset=dashboardOffset;
+ const sessions=await rpc('trivia_mode_sessions',{p_offset:offset});if(s!==serial)return;
+ root.innerHTML='<div class="topline">'+title('My games','ألعابي','Create a competition or resume a previous session.','أنشئ منافسة أو استأنف جلسة سابقة.')+'<div class="actions">'+(settings.privateBanks!==false?nav('banks','Question banks','بنوك الأسئلة'):'')+nav('create','Create game','إنشاء لعبة','primary')+'</div></div><section class="panel items"><h2>'+t('Sessions','الجلسات')+'</h2>'+(sessions.length?sessions.map(x=>'<article class="row session-item"><div><h3>'+esc(x.name)+'</h3><small><bdi class="code">'+esc(x.code)+'</bdi> · '+esc(modeInfo()[x.mode==='live'?'live':'knockout'].name)+' · '+esc(phaseName(x.phase))+' · '+esc(new Date(x.created_at).toLocaleDateString(lang==='en'?'en-GB':'ar-AE'))+'</small></div>'+nav((x.mode==='live'?'live-host/':'manager/')+encodeURIComponent(x.code),'Open control room','فتح لوحة التحكم')+'</article>').join(''):'<p class="lead">'+t('Your games will appear here once you create a session.','ستظهر ألعابك هنا بمجرد إنشاء أول جلسة.')+'</p>')+'</section>';
+ if(offset||sessions.length===50){
+  const pages=document.createElement('div');pages.className='actions';
+  function page(en,ar,next){const b=document.createElement('button');b.type='button';b.textContent=t(en,ar);b.onclick=()=>{dashboardOffset=next;render();};pages.append(b);}
+  if(offset)page('Previous','السابق',offset-50);
+  if(sessions.length===50)page('Next','التالي',offset+50);
+  root.append(pages);
+ }
 }
 const palette=['#9670f5','#32beac','#e99a3b','#df6487','#6598ff','#a5bd50','#d87acf','#6ac3e1'];
 function newWizard(){return {step:0,name:'',teams:Array.from({length:Math.max(2,settings.minTeams||2)},(_,i)=>({name:'',color:palette[i%palette.length],icon:''})),rules:{format:'standard',questions:settings.defaultQuestions||5,duration:settings.defaultDuration||60,correctPoints:1,wrongPoints:0,categories:[],difficulties:[],banks:[],earlyVictory:false,thirdPlace:false,spectators:settings.allowSpectators!==false,language:lang,sound:settings.sound!==false,cards:8,shuffleOptions:true}};}
@@ -121,13 +167,15 @@ function wizard(catalog,edit=false){
 function info(route){
  const data={
  how:['How to play','طريقة اللعب',[
+ [modeInfo().live.name,modeInfo().live.name,'Choose individual or team play and open a lobby. Everyone answers the same question before the deadline. The host reveals the answer, points and standings.','اختر اللعب الفردي أو الجماعي وافتح الردهة. يجيب الجميع عن السؤال نفسه قبل انتهاء الوقت، ثم يكشف المدير الإجابة والنقاط والترتيب.'],
  ['Create the bracket','أنشئ جدول البطولة','A manager names the teams, chooses question categories and starts the tournament. Each team opens its private invitation on one answering device.','يسمّي المدير الفرق ويحدّد فئات الأسئلة ويبدأ البطولة. يفتح كل فريق دعوته الخاصة على جهاز إجابة واحد.'],
  ['Choose and lock','اختر وثبّت','On your turn, choose a category and mystery card. Select an answer, then lock it before time runs out. An unlocked selection earns no credit.','في دورك اختر فئة وبطاقة سؤال، ثم اختر إجابتك وثبّتها قبل انتهاء الوقت. لا تُحتسب الإجابة غير المثبتة.'],
  ['Reveal and advance','اكشف الإجابة وتقدّم','The manager reveals the answer and advances the turn. The highest score wins the match. A tie goes to paired sudden-death questions.','يكشف المدير الإجابة وينقل الدور. يفوز صاحب أعلى نتيجة، وعند التعادل يجيب كل فريق عن سؤال إضافي في كل دورة.'],
  ['Follow the final','تابع النهائي','Open the spectator screen on a TV to follow the bracket, scores and championship.','اعرض واجهة الجمهور على التلفاز لمتابعة الجدول والنتائج والمباراة النهائية.']]],
  faq:['Frequently asked questions','الأسئلة الشائعة',[
- ['Do players need accounts?','هل يحتاج اللاعبون إلى حسابات؟','Only managers need a registered account. Teams use invitations and spectators use a session code.','يحتاج مدير اللعبة فقط إلى حساب. تنضم الفرق بالدعوات ويدخل المشاهدون برمز الجلسة.'],
+ ['Do players need accounts?','هل يحتاج اللاعبون إلى حسابات؟','Only managers need accounts. For Knockout, answer using your private team invitation. For a simultaneous quiz, enter its code, choose a name and join the lobby.','يحتاج المديرون فقط إلى حسابات. في بطولة خروج المغلوب استخدم دعوة فريقك الخاصة للإجابة. وفي المسابقة المباشرة أدخل الرمز واختر اسماً وانضم إلى الردهة.'],
  ['Can we change a locked answer?','هل يمكن تعديل إجابة مثبتة؟','You can change your selection until you lock it. The server records the lock and checks the deadline.','يمكن تعديل الاختيار إلى حين تثبيته. يسجّل الخادم التثبيت ويتحقق من المهلة الزمنية.'],
+ ['Can I reconnect to a live quiz?','هل أستطيع العودة إلى المسابقة المباشرة؟','Reopen the participant link in the same browser. Your device credential restores your score and locked answers. Ask the host for help when changing devices.','أعد فتح رابط المشاركة في المتصفح نفسه لاستعادة نقاطك وإجاباتك المثبّتة. استعن بالمدير عند تغيير الجهاز.'],
  ['What happens with an odd number of teams?','ماذا يحدث إذا كان عدد الفرق فردياً؟','The tournament engine assigns the necessary byes. In round-based play, it favors teams with fewer previous byes.','يخصّص النظام تأهلاً تلقائياً عند الحاجة. وفي نظام القرعة لكل جولة يُفضّل الفرق الأقل حصولاً على تأهل تلقائي سابقاً.'],
  ['What if our device disconnects?','ماذا لو انقطع الاتصال؟','Reopen the team screen on the same browser. Ask the manager for device replacement if you have moved to another device.','أعد فتح شاشة الفريق على المتصفح نفسه. اطلب من المدير استبدال جهاز الإجابة عند الانتقال إلى جهاز آخر.']]],
  terms:['Terms of use','شروط الاستخدام',[
@@ -143,13 +191,17 @@ function info(route){
 async function render(){
  const id=++serial;controller?.abort();controller=new AbortController();if(typeof cleanup==='function')cleanup();cleanup=null;
  const route=recovery?'reset':location.hash.replace(/^#\/?/,'').replace(/\/$/,'');activeRoute=route;chrome(route);root.replaceChildren();
- const ctx={root,lang,t,rpc,sdk,user,profile,go,signal:controller.signal,settings,onSettingsSaved(record){Object.assign(settings,record);chrome(activeRoute);}};
+ const ctx={root,lang,t,rpc,sdk,user,profile,go,signal:controller.signal,settings,liveConfig:settings.liveQuiz||{},phaseName,onModeSettingsSaved(value){settings.liveQuiz=value;chrome(activeRoute);},onSettingsSaved(record){Object.assign(settings,record);chrome(activeRoute);}};
  try{
  if(settings.maintenance&&profile?.role!=='admin'&&!['login','profile','recover','reset'].includes(route)){root.innerHTML=title('Maintenance in progress','صيانة الموقع')+'<p>'+esc(settings.maintenanceMessage||t('Please check back after maintenance.','يرجى العودة بعد انتهاء الصيانة.'))+'</p>'+nav('login','Manager login','دخول المدير');return;}
  if(route==='')home();else if(['how','faq','terms','privacy','contact'].includes(route))info(route);
  else if(['register','login','recover','reset'].includes(route))auth(route);else if(route==='profile')myProfile();
  else if(route==='watch'||route==='join')locate(route);else if(route==='dashboard')await dashboard(id);
- else if(route==='create'){if(!requireUser(route))return;const c=await rpc('trivia_catalog');if(id===serial)wizard(c||[]);}
+ else if(route==='create'){if(requireUser(route))chooseMode();}
+ else if(route==='live-create'||route.startsWith('live-create/')){if(!requireUser(route))return;if(!modeInfo().live.enabled)throw Error(t('New live sessions are disabled.','إنشاء مسابقات مباشرة متوقف.'));
+ const {mountLiveBuilder}=await import('./live-builder.js');if(id===serial){const fn=await mountLiveBuilder(ctx,route);if(id===serial)cleanup=fn;else if(typeof fn==='function')fn();}}
+ else if(/^(live-play|live-watch|live-host)\//.test(route)){if(route.startsWith('live-host/')&&!requireUser(route))return;const {mountLiveArena}=await import('./live-arena.js');if(id===serial){const fn=await mountLiveArena(ctx,route);if(id===serial)cleanup=fn;else if(typeof fn==='function')fn();}}
+ else if(route==='create-knockout'){if(!requireUser(route))return;if(!modeInfo().knockout.enabled)throw Error(t('New knockout sessions are disabled.','إنشاء بطولات خروج المغلوب متوقف.'));const c=await rpc('trivia_catalog');if(id===serial)wizard(c||[]);}
  else if(/^configure\/[a-z\d-]+$/i.test(route)){if(!requireUser(route))return;const code=route.split('/')[1];const [state,catalog]=await Promise.all([rpc('trivia_state',{p_code:code,p_device:null}),rpc('trivia_catalog')]);if(id!==serial)return;
  if(!state.manager||state.phase!=='lobby')throw Error(t('Only the manager can edit a tournament in the lobby.','يمكن للمدير فقط تعديل البطولة في الردهة.'));
  if(!editing||editing.code!==code||editing.version!==state.version)editing={code,version:state.version,name:state.name,teams:state.teams,step:0,rules:{...newWizard().rules,...state.settings}};
@@ -163,8 +215,8 @@ async function boot(){
  const config=window.TRIVIA_CONFIG||{};
  recovery=new URLSearchParams(location.search).get('recovery')==='1'||new URLSearchParams(location.hash.slice(1)).get('type')==='recovery';
  if(config.url&&config.key&&window.supabase){sdk=window.supabase.createClient(config.url,config.key);
- sdk.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recovery=true;setTimeout(render,0);}if(event==='SIGNED_OUT'){draft=editing=null;user=profile=null;setTimeout(render,0);}if(event==='SIGNED_IN'){setTimeout(async()=>{const previous=user?.id;await identity();if(user?.id!==previous)render();},0);}});
- const [site]=await Promise.allSettled([rpc('trivia_site'),identity()]);if(site.status==='fulfilled'&&site.value)settings={...defaults,...site.value};}
+ sdk.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){recovery=true;setTimeout(render,0);}if(event==='SIGNED_OUT'){dashboardOffset=0;draft=editing=null;user=profile=null;setTimeout(render,0);}if(event==='SIGNED_IN'){setTimeout(async()=>{const previous=user?.id;await identity();if(user?.id!==previous)render();},0);}});
+ const [site,mode]=await Promise.allSettled([rpc('trivia_site'),rpc('live_config'),identity()]);if(site.status==='fulfilled'&&site.value)settings={...defaults,...site.value};settings.liveQuiz=mode.status==='fulfilled'&&mode.value?mode.value:{liveEnabled:false};}
  if(!localStorage.getItem('trivia:language'))lang=settings.defaultLanguage==='ar'?'ar':'en';
  if(!localStorage.getItem('trivia:theme'))theme=settings.theme==='light'||settings.theme==='system'&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
  if(settings.description)document.querySelector('meta[name=description]').content=settings.description;

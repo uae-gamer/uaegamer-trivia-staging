@@ -3,7 +3,7 @@ export async function resolveQuestionMedia(ctx,value,access={}){
   if(!value)return '';
   if(/^https:\/\//i.test(value))return value;
   if(!value.startsWith('trivia-media:'))return '';
-  const key=value+':'+(ctx.user?.id??'')+':'+(access.p_code??'');
+  const key=JSON.stringify([value,ctx.user?.id??'',access.live_code??access.p_code??'',access.live_view??'',access.live_device??access.p_device??'']);
   const prev=urls.get(key);
   if(prev?.until>Date.now())return prev.url;
   const {data,error}=await ctx.sdk.functions.invoke('trivia-media',{body:{path:value.slice(13),access}});

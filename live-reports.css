@@ -1,0 +1,16 @@
+.live-report-dialog {
+  width: min(64rem, calc(100% - 1.5rem)); max-height: min(90svh, 58rem);
+  box-sizing: border-box; overflow: auto; padding: clamp(.85rem, 2vw, 1.6rem);
+  border: 1px solid var(--line); border-radius: 1rem; background: var(--panel); color: var(--text);
+}
+.live-report-dialog::backdrop { background: rgb(8 16 22 / 70%); }
+.live-report-dialog > .ar-actions {display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.9rem;}
+.live-report-print {max-width:100%;overflow-wrap:anywhere;}
+.live-report-print h2 {margin-block:1.4rem .5rem;font-size:1.25rem;}
+.live-report-scroll {overflow-x:auto;}
+.live-report-table {border-collapse:collapse;font:inherit;width:100%;}
+.live-report-table th,.live-report-table td {
+  text-align:start;vertical-align:top;padding:.45rem .55rem;border-bottom:1px solid var(--line);
+}
+.live-report-print details {margin-block:1rem;}
+.live-certificate {padding:2rem;border:double 5px #546758;text-align:center;}

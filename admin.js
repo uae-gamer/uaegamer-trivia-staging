@@ -1,3 +1,4 @@
+import {modeSettings} from './mode-settings.js';
 import {fields,parseCSV,encodeCSV,normalizeQuestion} from './bank-format.mjs';
 import {uploadQuestionMedia,resolveQuestionMedia} from './question-media.mjs';
 const sheet=new URL('./admin.css',import.meta.url);
@@ -11,16 +12,16 @@ const settings=[
 ];
 export async function mountAdmin(ctx,route){
  const {root,t}=ctx;
- const rpc=(action,data={})=>ctx.rpc('trivia_manage',{p_action:action,p_data:data});
+ const rpc=(action,data={})=>ctx.rpc(['sessions','users','logs','summary'].includes(action)?'trivia_mode_admin':'trivia_manage',{p_action:action,p_data:data});
  const profile=await ctx.rpc('trivia_profile',{}),admin=profile?.role==='admin'&&profile?.status==='active';
  if(profile?.status!=='active'||(route==='admin'&&!admin)){root.textContent=t('Administrator or active manager access required.','يلزم حساب مدير نشط أو مسؤول.');return;}
  const wrap=el('section',null,'bank-workspace');root.replaceChildren(wrap);
  const isAdmin=route==='admin';wrap.append(el('h1',isAdmin?t('Administration','إدارة المنصة'):t('Question banks','بنوك الأسئلة')));
  const tabs=el('nav',null,'bank-tabs'),notice=el('div',null,'bank-notice'),body=el('div');notice.setAttribute('role','status');wrap.append(tabs,notice,body);
- let bank,bankList=[],cats=[],section=isAdmin?'summary':'bank',search='',status='',offset=0,category='',filterUser=null,gen=0,checked=new Map();
+ let bank,bankList=[],cats=[],section=isAdmin?'summary':'bank',modeFilter='',search='',status='',offset=0,category='',filterUser=null,gen=0,checked=new Map();
  const lang=(o,en='en',ar='ar')=>ctx.lang==='ar'?o[ar]||o[en]:o[en]||o[ar];
 
- function msg(s,bad=false){const errors={BANK_DENIED:['Bank access denied.','لا تملك صلاحية الوصول إلى هذا البنك.'],ADMIN_REQUIRED:['Administrator access required.','يلزم حساب مسؤول.'],STALE_OR_DENIED:['This record changed. Refresh and review the current revision.','تغيّر هذا السجل. حدّث الصفحة وراجع الإصدار الحالي.'],BAD_OPTIONS:['Check all option IDs, translations and the correct answer.','تحقق من معرفات الخيارات وترجماتها والخيار الصحيح.'],YES_NO_LABELS:['Use Yes and No with نعم and لا.','استخدم نعم ولا مع Yes وNo.'],BAD_QUESTION:['Check required fields, question type, difficulty and status.','تحقق من الحقول المطلوبة ونوع السؤال وصعوبته وحالته.'],VERIFICATION_REQUIRED:['Verify the source before publishing.','تحقق من المرجع قبل النشر.'],DUPLICATE:['This category already contains the same English question.','تتضمن هذه الفئة السؤال الإنجليزي نفسه.'],BANK_LIMIT:['Private bank limit reached.','بلغت الحد الأقصى للبنوك الخاصة.'],QUESTION_LIMIT:['Private question limit reached.','بلغت الحد الأقصى للأسئلة الخاصة.'],SELF_ROLE_CHANGE_DENIED:['Another administrator must change your access.','يجب أن يغيّر مسؤول آخر صلاحياتك.'],TEAM_RANGE:['Check team count limits (2–32).','تحقق من حدود عدد الفرق (٢–٣٢).'],INVALID_LIMIT:['Check import size, retention and session lifetime.','تحقق من حد الاستيراد ومدة الاحتفاظ وصلاحية الجلسة.'],DURATION_RANGE:['Check minimum, default and maximum duration.','تحقق من الحد الأدنى والافتراضي والأقصى للوقت.'],QUESTION_RANGE:['Check minimum, default and maximum questions.','تحقق من الحد الأدنى والافتراضي والأقصى للأسئلة.']};
+ function msg(s,bad=false){const errors={LIVE_CONFIG_RANGE:['Review participant, leaderboard, time and scoring limits.','راجع حدود المشاركين والترتيب والوقت وإعدادات النقاط.'],BANK_DENIED:['Bank access denied.','لا تملك صلاحية الوصول إلى هذا البنك.'],ADMIN_REQUIRED:['Administrator access required.','يلزم حساب مسؤول.'],STALE_OR_DENIED:['This record changed. Refresh and review the current revision.','تغيّر هذا السجل. حدّث الصفحة وراجع الإصدار الحالي.'],BAD_OPTIONS:['Check all option IDs, translations and the correct answer.','تحقق من معرفات الخيارات وترجماتها والخيار الصحيح.'],YES_NO_LABELS:['Use Yes and No with نعم and لا.','استخدم نعم ولا مع Yes وNo.'],BAD_QUESTION:['Check required fields, question type, difficulty and status.','تحقق من الحقول المطلوبة ونوع السؤال وصعوبته وحالته.'],VERIFICATION_REQUIRED:['Verify the source before publishing.','تحقق من المرجع قبل النشر.'],DUPLICATE:['This category already contains the same English question.','تتضمن هذه الفئة السؤال الإنجليزي نفسه.'],BANK_LIMIT:['Private bank limit reached.','بلغت الحد الأقصى للبنوك الخاصة.'],QUESTION_LIMIT:['Private question limit reached.','بلغت الحد الأقصى للأسئلة الخاصة.'],SELF_ROLE_CHANGE_DENIED:['Another administrator must change your access.','يجب أن يغيّر مسؤول آخر صلاحياتك.'],TEAM_RANGE:['Check team count limits (2–32).','تحقق من حدود عدد الفرق (٢–٣٢).'],INVALID_LIMIT:['Check import size, retention and session lifetime.','تحقق من حد الاستيراد ومدة الاحتفاظ وصلاحية الجلسة.'],DURATION_RANGE:['Check minimum, default and maximum duration.','تحقق من الحد الأدنى والافتراضي والأقصى للوقت.'],QUESTION_RANGE:['Check minimum, default and maximum questions.','تحقق من الحد الأدنى والافتراضي والأقصى للأسئلة.']};
  notice.textContent=bad&&errors[s]?t(...errors[s]):s;notice.classList.toggle('bank-error',bad);}
  function button(label,act,style=''){const b=el('button',label,'bank-button '+style);b.type='button';b.onclick=async()=>{b.disabled=true;try{await act()}catch(e){msg(e.message||String(e),true)}finally{b.disabled=false}};return b;}
  function field(label,type,value){
@@ -32,20 +33,36 @@ export async function mountAdmin(ctx,route){
  }
  function panel(title){const p=el('section',null,'bank-panel');p.append(el('h2',title));body.append(p);return p;}
  function paging(parent,rows){if(offset||rows.length===50)parent.append(group(...(offset?[button(t('Previous','السابق'),()=>{offset-=50;return render()})]:[]),el('span',String(offset+1)+'–'+String(offset+rows.length)),...(rows.length===50?[button(t('Next','التالي'),()=>{offset+=50;return render()})]:[])));}
- function buildTabs(){tabs.replaceChildren();const list=isAdmin?[['summary','Overview','نظرة عامة'],['bank','Banks & questions','البنوك والأسئلة'],['users','Users','المستخدمون'],['sessions','Sessions','الجلسات'],['settings','Settings','الإعدادات'],['logs','Activity','النشاط']]:[['bank','My banks','بنوكي']];for(const [key,en,ar] of list){const b=button(t(en,ar),()=>change(key));b.setAttribute('aria-pressed',String(section===key));tabs.append(b);}}
- function change(key){section=key;offset=0;status='';search='';filterUser=null;checked.clear();return render();}
+ function buildTabs(){tabs.replaceChildren();const list=isAdmin?[['summary','Overview','نظرة عامة'],['bank','Banks & questions','البنوك والأسئلة'],['users','Users','المستخدمون'],['sessions','Sessions','الجلسات'],['modes','Game modes','أنماط اللعب'],['settings','Settings','الإعدادات'],['logs','Activity','النشاط']]:[['bank','My banks','بنوكي']];for(const [key,en,ar] of list){const b=button(t(en,ar),()=>change(key));b.setAttribute('aria-pressed',String(section===key));tabs.append(b);}}
+ function change(key){section=key;modeFilter='';offset=0;status='';search='';filterUser=null;checked.clear();return render();}
  function searchBar(parent,filters=[]){const s=field(t('Search','بحث'),'search',search);const st=field(t('Status','الحالة'),[['',t('All','الكل')],...filters],status);
  const go=()=>{search=s.get();status=st.get();offset=0;return render()};const b=button(t('Apply filter','تطبيق التصفية'),go);s.i.onkeydown=e=>{if(e.key==='Enter')b.click()};parent.append(group(s.box,...(filters.length?[st.box]:[]),b));}
- const words={uae:t('UAE flag','علم الإمارات'),classic:t('Classic','كلاسيكية'),system:t('Use device setting','حسب إعداد الجهاز'),dark:t('Dark','داكن'),light:t('Light','فاتح'),active:t('Active','نشط'),pending:t('Pending','قيد الموافقة'),suspended:t('Suspended','معلّق'),admin:t('Administrator','مسؤول'),manager:t('Manager','مدير'),draft:t('Draft','مسودة'),published:t('Published','منشور'),archived:t('Archived','مؤرشف'),mcq:t('Multiple choice','اختيار من متعدد'),yesno:t('Yes / No','نعم / لا'),easy:t('Easy','سهل'),medium:t('Medium','متوسط'),hard:t('Hard','صعب'),verified:t('Verified','موثّق'),review:t('Pending verification','قيد التحقق')};
+ const words={individual:t('Individual','فردي'),team:t('Team','فرق'),accuracy:t('Accuracy only','الدقة فقط'),custom:t('Custom','مخصص'),uae:t('UAE flag','علم الإمارات'),classic:t('Classic','كلاسيكية'),system:t('Use device setting','حسب إعداد الجهاز'),dark:t('Dark','داكن'),light:t('Light','فاتح'),active:t('Active','نشط'),pending:t('Pending','قيد الموافقة'),suspended:t('Suspended','معلّق'),admin:t('Administrator','مسؤول'),manager:t('Manager','مدير'),draft:t('Draft','مسودة'),published:t('Published','منشور'),archived:t('Archived','مؤرشف'),mcq:t('Multiple choice','اختيار من متعدد'),yesno:t('Yes / No','نعم / لا'),easy:t('Easy','سهل'),medium:t('Medium','متوسط'),hard:t('Hard','صعب'),verified:t('Verified','موثّق'),review:t('Pending verification','قيد التحقق')};
  const choices=xs=>xs.map(x=>[x,words[x]||x]);const confirm=t=>window.confirm(t);
  async function render(){
  const g=++gen;buildTabs();body.replaceChildren();msg('');
  if(section==='bank'){await banks(g);return;}
- const data=await rpc(section,{search,status,offset,id:filterUser});if(g!==gen)return;
+ if(section==='modes'){
+  const config=await ctx.rpc('live_config');if(g!==gen)return;
+  const p=panel(t('Game mode settings','إعدادات أنماط اللعب')),grid=el('div',null,'bank-grid'),get={};
+  p.append(el('p',t('Creation switches apply to new sessions. Existing game settings are retained.','مفاتيح الإنشاء مخصّصة للجلسات الجديدة. تُحفظ إعدادات الألعاب القائمة.')));
+  for(const [key,en,ar,type] of modeSettings){
+   const options=Array.isArray(type)?type.map(v=>[v,v==='classic'?t('Accuracy and speed','الدقة والسرعة'):words[v]||v]):type;
+   const f=field(t(en,ar),options,config[key]);grid.append(f.box);get[key]=f.get;
+  }
+  p.append(grid,button(t('Save game modes','حفظ أنماط اللعب'),async()=>{
+   if(!confirm(t('Apply game mode settings?','تطبيق إعدادات أنماط اللعب؟')))return;
+   const record=Object.fromEntries(Object.entries(get).map(([k,read])=>[k,read()]));
+   const saved=await ctx.rpc('trivia_mode_admin',{p_action:'settings_save',p_data:{record}});
+   ctx.onModeSettingsSaved?.(saved);msg(t('Game mode settings saved.','تم حفظ إعدادات أنماط اللعب.'));
+  },'primary'));return;
+ }
+ const data=await rpc(section,{search,status,offset,id:filterUser,mode:modeFilter});if(g!==gen)return;
  if(section==='summary'){
  const p=panel(t('Platform overview','نظرة عامة على المنصة')),cards=el('div',null,'bank-metrics');
- for(const [k,en,ar] of [['users','Registered users','المستخدمون'],['managers','Active managers','مديرون نشطون'],['sessions','Sessions','الجلسات'],['active','Active sessions','جلسات نشطة'],['completed','Completed','مكتملة'],['teams','Teams','الفرق'],['matches','Matches','المباريات'],['questions','Questions','الأسئلة'],['categories','Categories','الفئات'],['presented','Questions presented','أسئلة معروضة'],['pending','Pending approvals','طلبات الموافقة']]){
+ for(const [k,en,ar] of [['users','Registered users','المستخدمون'],['managers','Active managers','مديرون نشطون'],['sessions','Sessions','الجلسات'],['active','Active sessions','جلسات نشطة'],['completed','Completed','مكتملة'],['teams','Teams','الفرق'],['matches','Matches','المباريات'],['questions','Questions','الأسئلة'],['categories','Categories','الفئات'],['presented','Questions presented','أسئلة معروضة'],['pending','Pending approvals','طلبات الموافقة'],['knockoutSessions','Knockout tournaments','بطولات خروج المغلوب'],['liveSessions','Live quizzes','المسابقات المباشرة'],['liveActive','Live quizzes in progress','مسابقات مباشرة جارية'],['liveCompleted','Finished live quizzes','مسابقات مباشرة مكتملة'],['livePlayers','Live quiz entrants','المشاركات في المسابقات المباشرة'],['liveAverage','Average entrants per quiz','متوسط المشاركات لكل مسابقة'],['liveAnswers','Live quiz answers locked','إجابات مثبتة في المسابقات المباشرة']]){
  const card=el('div');card.append(el('strong',String(data[k])),el('span',t(en,ar)));cards.append(card);}p.append(cards);
+ if(data.expiredOpen>0)p.append(el('p',t('Open live quizzes with expired access','مسابقات مباشرة مفتوحة انتهت صلاحية الدخول إليها')+' · '+data.expiredOpen));
  if(data.pending)p.append(button(t('Review pending managers','مراجعة طلبات المديرين'),()=>{section='users';status='pending';return render()}));
  const activity=await rpc('logs');if(g!==gen)return;listLogs(p,activity.slice(0,8));return;
  }
@@ -54,15 +71,20 @@ export async function mountAdmin(ctx,route){
  for(const [key,en,ar,type] of settings){const f=field(t(en,ar),Array.isArray(type)?choices(type):type,data[key]??defaults[key]??'');grid.append(f.box);get[key]=f.get;}
  p.append(grid,button(t('Save configuration','حفظ الإعدادات'),async()=>{if(!confirm(t('Apply these settings to the platform?','تطبيق هذه الإعدادات على المنصة؟')))return;const record=Object.fromEntries(Object.entries(get).map(([k,f])=>[k,f()]));await ctx.rpc('trivia_save_appearance_settings',{p_record:record});ctx.onSettingsSaved?.(record);msg(t('Settings saved.','تم حفظ الإعدادات.'));},'primary'));return;
  }
- const p=panel(({users:t('User accounts','حسابات المستخدمين'),sessions:t('Tournaments','البطولات'),logs:t('Activity log','سجل النشاط')})[section]);
+ const p=panel(({users:t('User accounts','حسابات المستخدمين'),sessions:t('Game sessions','جلسات اللعب'),logs:t('Activity log','سجل النشاط')})[section]);
  if(section==='logs')listLogs(p,data);else{
  searchBar(p,section==='users'?choices(['active','pending','suspended']):[['lobby',t('Lobby','الردهة')],['match_ready',t('Match ready','مباراة جاهزة')],['active',t('Question active','السؤال مفتوح')],['suspended',t('Suspended','معلّقة')],['completed',t('Completed','مكتملة')],['cancelled',t('Cancelled','ملغاة')]]);
+ if(section==='sessions'){
+  const mode=field(t('Game mode','نمط اللعبة'),[['',t('All modes','جميع الأنماط')],['live',ctx.liveConfig?.[ctx.lang==='ar'?'nameAr':'nameEn']||t('Live Quiz','المسابقة المباشرة')],['knockout',t('Knockout Tournament','بطولة خروج المغلوب')]],modeFilter);
+  mode.i.onchange=()=>{modeFilter=mode.get();offset=0;render().catch(e=>msg(e.message,true));};p.append(mode.box);
+ }
  if(filterUser)p.append(button(t('Clear user filter','إلغاء تصفية المستخدم'),()=>{filterUser=null;return render()}));
  for(const x of data){const card=el('article',null,'bank-item');p.append(card);if(section==='users'){
  card.append(el('h3',x.name||x.email),el('p',x.email));const role=field(t('Role','الصلاحية'),choices(['manager','admin']),x.role),state=field(t('Status','الحالة'),choices(['active','pending','suspended']),x.status);
  card.append(group(role.box,state.box,button(t('Save access','حفظ الصلاحيات'),async()=>{if(confirm(t('Change this account’s access?','تغيير صلاحيات هذا الحساب؟'))){await rpc('user_save',{id:x.id,role:role.get(),status:state.get()});await render();}},'warn'),button(t('Sessions','الجلسات')+' ('+x.sessions+')',()=>{section='sessions';status='';offset=0;search='';filterUser=x.id;return render();}),button(t('Activity','النشاط'),()=>{section='logs';offset=0;filterUser=x.id;return render();})));
  }else{
- card.append(el('h3',x.name),el('p',x.code+' · '+x.phase),button(t('Open tournament controls','فتح إدارة البطولة'),()=>ctx.go('manager/'+x.code)));
+ const modeLabel=x.mode==='live'?(ctx.liveConfig?.[ctx.lang==='ar'?'nameAr':'nameEn']||t('Live Quiz','المسابقة المباشرة')):t('Knockout Tournament','بطولة خروج المغلوب');
+ card.append(el('h3',x.name),el('p',modeLabel+' · '+x.code+' · '+(ctx.phaseName?.(x.phase)||x.phase)),button(t('Open game controls','فتح إدارة اللعبة'),()=>ctx.go((x.mode==='live'?'live-host/':'manager/')+x.code)));
  }}}
  paging(p,data);
  }
