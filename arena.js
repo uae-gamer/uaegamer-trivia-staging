@@ -53,6 +53,7 @@ export async function mountArena(ctx, route) {
   let state, pending = false, channel, poll = 0, ticker = 0, closed = false, loading = false, repeat = false;
   const audio = soundboard({defaultOn:ctx.settings?.autoEffects!==false,allowed:()=>ctx.settings?.sound!==false && state?.settings?.sound!==false,signal:scope.signal});
   let lastOK = 0, subscribed = false, failed = false, lastSeen = 0, serverAt = 0, sampledAt = 0;
+  let previews=Promise.resolve();
   let choice = null, choiceKey = '', clockEl, lockEl, revealEl, netEl, seenSeconds;
   let refreshDue = 0, currentDialog;
   const inviteRoute=code+':'+teamId;
@@ -274,7 +275,7 @@ export async function mountArena(ctx, route) {
       serverAt=server;sampledAt=(begin+end)/2;
       const old=state;state=next;
       subscribe(next.id);
-      if(old?.version!==next.version || old?.phase!==next.phase || !lastSeen || old?.can_answer!==next.can_answer ||
+      if(old?.version!==next.version || old?.phase!==next.phase || old?.preview_choice!==next.preview_choice || !lastSeen || old?.can_answer!==next.can_answer ||
          JSON.stringify(old?.teams)!==JSON.stringify(next.teams) || JSON.stringify(old?.team_devices)!==JSON.stringify(next.team_devices)){
         playTransition(old,next);render();
       }
@@ -386,14 +387,15 @@ export async function mountArena(ctx, route) {
     stage.append(row,title);media(q,stage);
     const choose=p==='active'&&canPlay;
     const grid=node('div','ar-choices'),opts=q.options||[];
-    const key=String(state.match_id)+'/'+state.turn_no+'/'+q.en+'/'+q.ar;
-    if(key!==choiceKey){choice=null;choiceKey=key;}
+    const key=state.turn_id||String(state.match_id)+'/'+state.turn_no+'/'+q.en+'/'+q.ar;
+    if(key!==choiceKey){choice=state.preview_choice??null;choiceKey=key;}
     const committed=state.selected!=null && ['locked','revealed'].includes(p);
     for(const [i,o] of opts.entries()){
-      const chosen=committed?state.selected===o.id:choose && choice===o.id;
+      const chosen=committed?state.selected===o.id:(choose?choice:state.preview_choice)===o.id;
       const el=node(choose?'button':'div','ar-option',
         node('span','ar-letter',ar?['أ','ب','ج','د','هـ','و'][i]:String.fromCharCode(65+i)),contentNode('span','ar-option-label',o));
-      if(committed&&chosen)el.dataset.picked='true';
+      if(chosen&&!choose&&!committed)el.append(node('strong','ar-result-label',t('Selected · not locked','مختارة · غير مثبّتة')));
+      if((committed||!choose)&&chosen)el.dataset.picked='true';
       if(p==='revealed' && (o.id===state.correct || o.id===state.selected)){
         const right=o.id===state.correct;el.dataset.result=right?'correct':'incorrect';
         el.append(node('strong','ar-result-label',right&&chosen?t('✓ Selected and correct','✓ الإجابة المختارة صحيحة'):right?t('✓ Correct answer','✓ الإجابة الصحيحة'):t('✕ Locked answer','✕ الإجابة المثبتة')));
@@ -402,6 +404,10 @@ export async function mountArena(ctx, route) {
         if(phase()!=='active'||failed)return;
         if(choice!==o.id && state.settings?.sound!==false)audio.play('answering');
         choice=o.id;
+        const args={p_code:code,p_version:state.version,p_device:device,p_answer:o.id};
+        previews=previews.then(()=>rpc('trivia_preview',args)).catch(err=>{
+          if(alive()&&state.version===args.p_version&&choice===args.p_answer&&phase()==='active')report(err);
+        });
         for(const item of grid.children)item.setAttribute('aria-pressed',String(item===el));
         if(lockEl)lockEl.disabled=false;
       };}

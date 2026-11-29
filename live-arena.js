@@ -51,6 +51,7 @@ export async function mountLiveArena(ctx,route){
  if(ticket)history.replaceState(history.state,'',linkTo('live-play/'+code));
  let state=null,closed=false,busy=false,reading=false,again=false,channel=null,subscribed=false,failed=false;
  let timer=0,poll=0,debounce=0,anchor=0,serverAt=0,lastSeen=0,lastWake='',latestDigest='',previousPhase='';
+ let previews=Promise.resolve();
  let chosen=null,questionKey='',clock=null,lock=null,selectedNumber=null,modal=null,lastWarning='';
  let joinDraft={name:'',avatar:'',color:'#187c62'};
  const own=state=>state?.me;
@@ -162,14 +163,14 @@ export async function mountLiveArena(ctx,route){
    serverAt=stamp;anchor=(begin+performance.now())/2;
    const key=String(state.question_id||'')+':'+state.question_index;
    if(key!==questionKey){chosen=null;selectedNumber=null;questionKey=key;}
-   const self=own(state);if(self?.locked&&self.answer!=null)chosen=self.answer;
+   const self=own(state);chosen??=self?.preview_choice??null;if(self?.locked&&self.answer!=null)chosen=self.answer;
    if(old&&state.phase!==old.phase){
     const cue={active:old.phase==='paused'?'question':state.tiebreak?'sudden':state.question_index===5?'fifth':'question',intro:old.phase==='lobby'?'start':'start_match',revealed:play&&self?.is_correct===false?'incorrect':'correct',leaderboard:'victory',completed:'champion',closed:'expired'};
     if(cue[state.phase])audio.play(cue[state.phase]);
    }else if(old&&state.phase==='lobby'&&state.participants?.length>old.participants?.length)audio.play('category');
    if(old?.me?.rank&&self?.rank&&self.rank<old.me.rank)audio.play('victory');
    failed=false;liveNet();listen();
-   const digest=JSON.stringify([state.version,state.phase,state.submitted,state.eligible,state.me,state.can_answer,state.participants,state.leaderboard,state.podium,state.lobby_locked,!!device]);
+   const digest=JSON.stringify([state.version,state.phase,state.submitted,state.selections,state.eligible,state.me,state.can_answer,state.participants,state.leaderboard,state.podium,state.lobby_locked,!!device]);
    if(digest!==latestDigest){latestDigest=digest;render();}
    tick();
    if(play&&device&&Date.now()-lastSeen>43000){lastSeen=Date.now();void call('live_seen',{p_code:code,p_device:device}).catch(()=>{});}
@@ -224,6 +225,12 @@ export async function mountLiveArena(ctx,route){
   if(chosen!==option.id)audio.play('answering');
   chosen=option.id;selectedNumber=i;notice.textContent='';render();
   if(settings().submission==='instant')void submitAnswer().catch(report);
+  else {
+   const args={p_code:code,p_device:device,p_question:state.question_index,p_answer:chosen};
+   previews=previews.then(()=>call('live_preview',args)).catch(err=>{
+    if(alive()&&state.question_index===args.p_question&&state.phase==='active'&&chosen===args.p_answer&&!own(state)?.locked)report(err);
+   });
+  }
  }
  function media(frame,q){
   for(const [kind,src] of [['img',q.image],['audio',q.audio]])if(src){
@@ -275,6 +282,11 @@ export async function mountLiveArena(ctx,route){
    el.append(symbol,dirText(optLabel,'span','ar-option-label'));el.setAttribute('aria-label',t('Choice ','الخيار ')+letters[lang==='ar'?'ar':'en'][i]+(shared?'':' · '+display));
    if(interactive){
     el.type='button';el.disabled=busy||failed||seconds()<=0||(chosen!=null&&settings().allowChange===false&&chosen!==o.id);el.setAttribute('aria-pressed',String(chosen===o.id));el.onclick=()=>choose(o,i);
+   }
+   for(const pick of state.selections||[]){
+    if(pick.choice!==o.id)continue;
+    el.dataset.picked='true';
+    el.append(badge(pick.name+' · '+(pick.locked?t('Locked','مثبّتة'):t('Selected','مختارة'))));
    }
    if(me?.answer!=null&&me.answer===o.id){el.dataset.picked='true';el.append(badge(t('Your locked choice','إجابتك المثبّتة')));}
    if(state.correct!=null&&state.correct===o.id){el.dataset.correct='true';el.append(badge(t('Correct','صحيحة')));}

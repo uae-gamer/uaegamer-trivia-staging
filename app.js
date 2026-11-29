@@ -16,6 +16,7 @@ async function rpc(name,args={}){if(!sdk)throw Error(t('Connect a staging Supaba
 function applyAppearance(){
  const page=document.documentElement;
  const basic=settings.design==='basic', uae=!basic&&settings.design!=='classic';
+ page.dataset.logoSize=['small','medium'].includes(settings.logoSize)?settings.logoSize:'large';
  page.dataset.design=basic?'basic':uae?'uae':'classic';
  const scale=Math.max(70,Math.min(150,Number(settings.fontScale)||100));
  page.style.fontSize=scale+'%';page.style.setProperty('--font-scale',String(scale/100));
@@ -28,7 +29,7 @@ function applyAppearance(){
  else page.style.removeProperty('--latin-font');
  const icon=http(settings.favicon)||'data:,';
  const link=document.querySelector('link[rel=icon]');link.removeAttribute('type');link.href=icon;
- document.querySelector('meta[name=theme-color]').content=basic?(theme==='light'?'#ffffff':'#141414'):uae?(theme==='light'?'#f2f6f3':'#101a17'):(theme==='light'?'#f2f3fa':'#0c1022');
+ document.querySelector('meta[name=theme-color]').content=basic?(theme==='light'?'#efeeeb':'#141414'):uae?(theme==='light'?'#f2f6f3':'#101a17'):(theme==='light'?'#f2f3fa':'#0c1022');
 }
 function chrome(route){
  applyAppearance();
@@ -263,8 +264,8 @@ function info(route){
   [
    "Can I change my answer?",
    "هل يمكنني تغيير إجابتي؟",
-   "A locked answer is final. In Individual Fast, check the submission instructions before tapping. Instant submission locks your first choice immediately. With manual submission, press Lock answer before time expires.",
-   "تصبح الإجابة نهائية بعد تثبيتها. في «فردية سريعة»، اقرأ تعليمات الإرسال قبل الاختيار. يثبّت الإرسال الفوري أول اختيار مباشرة، أما الإرسال اليدوي فيتطلب الضغط على زر تثبيت الإجابة قبل انتهاء الوقت."
+   "Everyone in the game can see your selection as you choose. A locked answer is final. In Individual Fast, check the submission instructions before tapping. Instant submission locks your first choice immediately. With manual submission, press Lock answer before time expires.",
+   "يرى جميع من يتابع الجلسة اختيارك قبل التثبيت. تصبح الإجابة نهائية بعد تثبيتها. في «فردية سريعة»، اقرأ تعليمات الإرسال قبل الاختيار. يثبّت الإرسال الفوري أول اختيار مباشرة، أما الإرسال اليدوي فيتطلب الضغط على زر تثبيت الإجابة قبل انتهاء الوقت."
   ],
   [
    "Can I reconnect or change devices?",
@@ -341,8 +342,8 @@ function info(route){
   [
    "Who can see results?",
    "من يمكنه الاطّلاع على النتائج؟",
-   "Your display name and score may appear on the event screen and in the host’s exported report. Use a nickname if you prefer. Your browser stores display preferences and device access information so you can return to the game. Use the Contact page for questions about your data.",
-   "قد يظهر اسمك المعروض ونقاطك على شاشة الفعالية وفي التقرير الذي يصدّره المضيف. يمكنك اختيار اسم مستعار. يحفظ متصفحك تفضيلات العرض وبيانات اعتماد الجهاز لتتمكن من العودة إلى اللعب. للاستفسار عن بياناتك، استخدم صفحة «تواصل معنا»."
+   "Other people in the session can see your selection before you lock it. Your display name and score may appear on the event screen and in the host’s exported report. Use a nickname if you prefer. Your browser stores display preferences and device access information so you can return to the game. Use the Contact page for questions about your data.",
+   "يمكن للمشاركين والمشاهدين رؤية اختيارك قبل تثبيته. قد يظهر اسمك المعروض ونقاطك على شاشة الفعالية وفي التقرير الذي يصدّره المضيف. يمكنك اختيار اسم مستعار. يحفظ متصفحك تفضيلات العرض وبيانات اعتماد الجهاز لتتمكن من العودة إلى اللعب. للاستفسار عن بياناتك، استخدم صفحة «تواصل معنا»."
   ]
  ]
 ]};

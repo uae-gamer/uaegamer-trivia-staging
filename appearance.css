@@ -126,7 +126,7 @@
   --text:#fafafa; --muted:#ccc; --radius:.45rem;
 }
 :root[data-design="basic"][data-theme="light"] {
-  --page:#fff; --panel:#fafafa; --panel2:#eee; --line:#888;
+  --page:#efeeeb; --panel:#f7f6f3; --panel2:#e5e4e1; --line:#888;
   --text:#161616; --muted:#444;
 }
 html[data-design="basic"] :is(body, dialog, .arena, .bank-workspace) {
@@ -154,7 +154,8 @@ html[data-design="basic"] :is(.primary,[data-kind="primary"],[aria-pressed="true
 }
 
 html[data-design="basic"] .hero {display:block;min-height:auto;padding:clamp(1rem,3vw,2rem);border-radius:var(--radius)}
-html[data-design="basic"] .hero-copy {max-width:64ch;padding:0}
+html[data-design="basic"] .hero :is(.hero-copy,h1,p) {width:100%;max-width:none;box-sizing:border-box;overflow-wrap:anywhere}
+html[data-design="basic"] .hero-copy {max-width:none;padding:0}
 html[data-design="basic"] .hero h1 {font-size:clamp(1.8rem,calc(4vw * var(--font-scale,1)),3rem)}
 html[data-design="basic"] #masthead {min-height:0;padding-block:.4rem}
 html[data-design="basic"] progress {filter:grayscale(1)}
@@ -283,7 +284,9 @@ html[data-design="basic"] .identity-color {border-inline-start:.45rem solid var(
   html[data-design] #masthead {box-shadow:none}
   #foot.public-foot {grid-template-columns:minmax(0,1fr)}
   #masthead .wordmark {width:100%;max-width:none;padding-inline:0}
-  #masthead .wordmark img {display:block;width:100%;height:auto;max-width:none}
+  #masthead .wordmark img {display:block;width:100%;height:auto;max-width:none;margin-inline:auto}
+  html[data-logo-size="medium"] #masthead .image-brand img {width:72%}
+  html[data-logo-size="small"] #masthead .image-brand img {width:48%}
   #masthead .nav,#foot.public-foot nav {
     width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
     align-items:stretch;border:0;gap:clamp(2px,.6vw,8px);
