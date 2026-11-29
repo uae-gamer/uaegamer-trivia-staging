@@ -46,16 +46,17 @@ function chrome(route){
  const mainNav=[destination('','Home','الرئيسية'),destination('dashboard','My games','ألعابي'),destination('profile','Profile','الملف الشخصي')];
  if(profile?.role==='admin')mainNav.push(destination('admin','Admin Portal','بوابة الإدارة'));
  mainNav.push(destination('settings','Settings','الإعدادات'));
- head.innerHTML='<button class="wordmark" data-go="" aria-label="'+brand+'">'+(logo?'<img alt="" width="3733" height="433" src="'+esc(logo)+'">':'')+
-  '<span'+(logo?' hidden':'')+'>'+brand+'</span></button><nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+mainNav.join('')+'</nav>';
+ const branding=logo?'<div class="wordmark image-brand"><img alt="'+brand+'" width="3733" height="433" src="'+esc(logo)+'"><span hidden>'+brand+'</span></div>':
+  '<button class="wordmark" data-go="" aria-label="'+brand+'"><span>'+brand+'</span></button>';
+ head.innerHTML=branding+'<nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+mainNav.join('')+'</nav>';
  const logoImage=head.querySelector('.wordmark img');
  if(logoImage)logoImage.onerror=()=>{logoImage.nextElementSibling.hidden=false;logoImage.remove();};
  foot.className='public-foot';
  const year=new Intl.DateTimeFormat(lang==='ar'?'ar-AE':'en-AE',{year:'numeric',calendar:'gregory',timeZone:'Asia/Dubai'}).format(new Date());
- foot.innerHTML='<small class="copyright">© '+year+' '+brand+' · '+t('All rights reserved.','جميع الحقوق محفوظة.')+'</small><nav aria-label="'+t('Footer navigation','روابط التذييل')+'">'+[
+ foot.innerHTML='<nav aria-label="'+t('Footer navigation','روابط التذييل')+'">'+[
   destination('faq','FAQ','أسئلة شائعة'),destination('contact','Contact','تواصل معنا'),
   destination('terms','Terms','الشروط'),destination('privacy','Privacy','الخصوصية')
- ].join('')+'</nav>';
+ ].join('')+'</nav><small class="copyright">© '+year+' '+brand+' · '+t('All rights reserved.','جميع الحقوق محفوظة.')+'</small>';
  document.body.classList.toggle('arena-route',/^(team|manager|watch|live-play|live-host|live-watch)\//.test(route));
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-action]');if(!b)return;
@@ -79,7 +80,7 @@ function preferencesPage(){
 function home(){
  const portals=[['✦','Host a game','استضف لعبة','Choose a game mode, set the rules and invite your players.','اختر نمط اللعبة وحدّد القواعد وادعُ المشاركين.','create','Create game','إنشاء لعبة'],['⚑','Join a game','انضم إلى اللعبة','Enter a session code or open your private team invitation.','أدخل رمز الجلسة أو افتح دعوة فريقك الخاصة.','join','Join game','الانضمام للعبة'],['▣','Watch the action','شاهد المنافسة','Open the live scoreboard on a phone, TV or projector.','اعرض النتائج المباشرة على الهاتف أو التلفاز أو جهاز العرض.','watch','Watch game','مشاهدة لعبة']];
  const customTitle=settings[lang==='ar'?'homeTitleAr':'homeTitleEn'],customIntro=settings[lang==='ar'?'homeTextAr':'homeTextEn'];
- root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t('Take the <em>trivia crown.</em>','من يحصد <em>كأس التحدّي؟</em>'))+'</h1><p>'+esc(customIntro||t('Play Teams Tournament or challenge everyone at once in Individual Fast.','اجمع المشاركين للعب في بطولة جماعية أو مسابقة فردية سريعة.'))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div>'+(settings.design==='basic'?'':'<div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div>')+'</section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+icon+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
+ root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t("Who’s the trivia champion in your group?","من بطل المعلومات في جمعتكم؟"))+'</h1><p>'+esc(customIntro||t("Gather your family, friends or classmates for a live quiz in English or Arabic. Go head-to-head in Teams Tournament, or race for points in Individual Fast. Join on your phone and follow the action on the big screen.","اجمع عائلتك أو أصدقاءك أو زملاءك في مسابقة مباشرة بالعربية أو الإنجليزية. تنافسوا فريقاً ضد فريق في «بطولة جماعية»، أو تسابقوا على النقاط في «فردية سريعة». انضموا من هواتفكم وتابعوا المنافسة على الشاشة الكبيرة."))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div>'+(settings.design==='basic'?'':'<div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div>')+'</section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+icon+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
 }
 function formPage(en,ar,content,desc='',ad=''){root.innerHTML='<section class="narrow">'+title(en,ar,desc,ad)+'<form class="panel stack">'+content+status+'</form></section>';return root.querySelector('form');}
 function submit(f,fn){f.onsubmit=async e=>{e.preventDefault();if(f.dataset.busy)return;f.dataset.busy='1';const b=f.querySelector('[type=submit]');if(b)b.disabled=true;msg(f,'');try{await fn(new FormData(f));}catch(error){msg(f,err(error));}finally{delete f.dataset.busy;if(b)b.disabled=false;}};}
@@ -201,21 +202,154 @@ function info(route){
  ['Choose and lock','اختر وثبّت','On your turn, choose a category and mystery card. Select an answer, then lock it before time runs out. An unlocked selection earns no credit.','في دورك اختر فئة وبطاقة سؤال، ثم اختر إجابتك وثبّتها قبل انتهاء الوقت. لا تُحتسب الإجابة غير المثبتة.'],
  ['Reveal and advance','اكشف الإجابة وتقدّم','The manager reveals the answer and advances the turn. The highest score wins the match. A tie goes to paired sudden-death questions.','يكشف المدير الإجابة وينقل الدور. يفوز صاحب أعلى نتيجة، وعند التعادل يجيب كل فريق عن سؤال إضافي في كل دورة.'],
  ['Follow the final','تابع النهائي','Open the spectator screen on a TV to follow the bracket, scores and championship.','اعرض واجهة الجمهور على التلفاز لمتابعة الجدول والنتائج والمباراة النهائية.']]],
- faq:['Frequently asked questions','الأسئلة الشائعة',[
- ['Do players need accounts?','هل يحتاج اللاعبون إلى حسابات؟','Only managers need accounts. For Teams Tournament, answer using your private team invitation. For a simultaneous quiz, enter its code, choose a name and join the lobby.','يحتاج المديرون فقط إلى حسابات. في بطولة جماعية استخدم دعوة فريقك الخاصة للإجابة. وفي فردية سريعة أدخل الرمز واختر اسماً وانضم إلى الردهة.'],
- ['Can we change a locked answer?','هل يمكن تعديل إجابة مثبتة؟','You can change your selection until you lock it. The server records the lock and checks the deadline.','يمكن تعديل الاختيار إلى حين تثبيته. يسجّل الخادم التثبيت ويتحقق من المهلة الزمنية.'],
- ['Can I reconnect to Individual Fast?','هل أستطيع العودة إلى فردية سريعة؟','Reopen the participant link in the same browser. Your device credential restores your score and locked answers. Ask the host for help when changing devices.','أعد فتح رابط المشاركة في المتصفح نفسه لاستعادة نقاطك وإجاباتك المثبّتة. استعن بالمدير عند تغيير الجهاز.'],
- ['What happens with an odd number of teams?','ماذا يحدث إذا كان عدد الفرق فردياً؟','The tournament engine assigns the necessary byes. In round-based play, it favors teams with fewer previous byes.','يخصّص النظام تأهلاً تلقائياً عند الحاجة. وفي نظام القرعة لكل جولة يُفضّل الفرق الأقل حصولاً على تأهل تلقائي سابقاً.'],
- ['What if our device disconnects?','ماذا لو انقطع الاتصال؟','Reopen the team screen on the same browser. Ask the manager for device replacement if you have moved to another device.','أعد فتح شاشة الفريق على المتصفح نفسه. اطلب من المدير استبدال جهاز الإجابة عند الانتقال إلى جهاز آخر.']]],
- terms:['Terms of use','شروط الاستخدام',[
- ['Hosting a game','استضافة لعبة','Managers are responsible for the questions and media they upload and for obtaining permission to use them at their event. Keep team invitations private and respect the other participants.','يتحمّل مدير اللعبة مسؤولية الأسئلة والوسائط التي يرفعها والحصول على إذن لاستخدامها في الفعالية. احتفظ بسرية الدعوات واحترم المشاركين.']]],
- privacy:['Privacy notice','إشعار الخصوصية',[
- ['Game and account data','بيانات اللعبة والحساب','The platform stores manager account details, team names, answers, scores and activity records to operate tournaments. Spectator screens display team names, results and revealed answers. Use a team nickname where appropriate.','تحفظ المنصة بيانات حساب المدير وأسماء الفرق والإجابات والنتائج وسجلات النشاط لتشغيل البطولات. تعرض شاشة الجمهور أسماء الفرق والنتائج والإجابات المكشوفة. يمكن اختيار اسم مستعار للفريق.']]],
- contact:['Contact','تواصل معنا',[]]};
+ faq:[
+ "Frequently asked questions",
+ "الأسئلة الشائعة",
+ [
+  [
+   "Which mode suits our gathering?",
+   "أي نمط يناسب جمعتنا؟",
+   "Choose Teams Tournament for head-to-head matches where teams take turns. Choose Individual Fast when you want everyone to answer the same question at the same time.",
+   "اختاروا «بطولة جماعية» للمواجهات بين فريقين يتناوبان على الإجابة. واختاروا «فردية سريعة» إذا أردتم أن يجيب الجميع عن السؤال نفسه في الوقت ذاته."
+  ],
+  [
+   "Who needs an account?",
+   "من يحتاج إلى حساب؟",
+   "The host signs in to create and manage a game. Players and spectators can join their event without registering.",
+   "يسجّل المضيف الدخول لإنشاء المسابقة وإدارتها. ويمكن للاعبين والمشاهدين الانضمام إلى الفعالية من دون إنشاء حساب."
+  ],
+  [
+   "How does my team join its match?",
+   "كيف ينضم فريقي إلى المباراة؟",
+   "Open the private team link or scan the team QR code, then enter the team PIN. Keep that device for answering throughout the tournament, including while you wait for your next match.",
+   "افتح رابط فريقك الخاص أو امسح رمز الاستجابة السريعة للفريق، ثم أدخل الرقم السري. احتفظ بجهاز الإجابة نفسه طوال البطولة، حتى أثناء انتظار المباراة التالية."
+  ],
+  [
+   "Who chooses the questions in Teams Tournament?",
+   "من يختار الأسئلة في البطولة الجماعية؟",
+   "On its turn, the team chooses a category and a numbered mystery card. Once the question appears, select an option and lock it before the timer runs out. The host reveals the answer.",
+   "عندما يحين دور الفريق، يختار فئة ثم بطاقة مرقّمة. بعد ظهور السؤال، اختاروا الإجابة وثبّتوها قبل انتهاء الوقت. بعدها يكشف المضيف الإجابة الصحيحة."
+  ],
+  [
+   "What if there is an odd number of teams?",
+   "ماذا يحدث إذا كان عدد الفرق فردياً؟",
+   "Some teams advance without playing in that round. Check the bracket to see whether your team is playing now or waiting for its next opponent.",
+   "تتأهل بعض الفرق إلى الجولة التالية مباشرة. راجعوا جدول البطولة لمعرفة ما إذا كان فريقكم سيلعب الآن أم سينتظر منافسه التالي."
+  ],
+  [
+   "How is a tied match decided?",
+   "كيف يُحسم التعادل بين فريقين؟",
+   "In Teams Tournament, each team gets one extra question per cycle. Both teams answer before the result is decided. If both are correct or both miss, another cycle is needed.",
+   "في «بطولة جماعية» يحصل كل فريق على سؤال إضافي. تُحسم النتيجة بعد أن يأخذ الفريقان فرصتهما. وإذا أجاب كلاهما إجابة صحيحة أو أخفق كلاهما، يستمر كسر التعادل."
+  ],
+  [
+   "How do I join Individual Fast?",
+   "كيف أنضم إلى «فردية سريعة»؟",
+   "Open the participant link or enter the session code under Join game. Choose a nickname, or a team name if the host selected team play. Wait in the lobby until the host starts.",
+   "افتح رابط المشاركة أو أدخل رمز الجلسة في «الانضمام للعبة». اختر اسماً مستعاراً، أو اسم فريق إذا اختار المضيف اللعب الجماعي. انتظر في الردهة حتى تبدأ المسابقة."
+  ],
+  [
+   "Does a faster answer earn more points?",
+   "هل تمنحني الإجابة الأسرع نقاطاً أكثر؟",
+   "It depends on the host’s scoring rules in Individual Fast. With speed scoring, an earlier correct answer earns more. With accuracy-only scoring, every correct answer to the same question earns the same base points.",
+   "يعتمد ذلك على إعدادات «فردية سريعة». عند احتساب السرعة، تمنح الإجابة الصحيحة المبكرة نقاطاً أكثر. وعند احتساب الدقة فقط، تتساوى النقاط الأساسية لكل إجابة صحيحة عن السؤال نفسه."
+  ],
+  [
+   "Why does my phone show symbols instead of the question?",
+   "لماذا تظهر رموز على هاتفي بدلاً من نص السؤال؟",
+   "The host selected shared-screen mode. Read the question and options on the event screen, then tap the matching symbol on your phone.",
+   "اختار المضيف وضع الشاشة المشتركة. اقرأ السؤال والخيارات على شاشة الفعالية، ثم اضغط الرمز المطابق على هاتفك."
+  ],
+  [
+   "Can I change my answer?",
+   "هل يمكنني تغيير إجابتي؟",
+   "A locked answer is final. In Individual Fast, check the submission instructions before tapping. Instant submission locks your first choice immediately. With manual submission, press Lock answer before time expires.",
+   "تصبح الإجابة نهائية بعد تثبيتها. في «فردية سريعة»، اقرأ تعليمات الإرسال قبل الاختيار. يثبّت الإرسال الفوري أول اختيار مباشرة، أما الإرسال اليدوي فيتطلب الضغط على زر تثبيت الإجابة قبل انتهاء الوقت."
+  ],
+  [
+   "Can I reconnect or change devices?",
+   "هل يمكنني العودة بعد انقطاع الاتصال أو تغيير جهازي؟",
+   "Reopen your participant link in the same browser on the same device. If you need another device, ask the host for a replacement link so you can continue with your existing score.",
+   "أعد فتح رابط المشاركة في المتصفح نفسه وعلى الجهاز نفسه. وإذا احتجت إلى جهاز آخر، اطلب من المضيف رابطاً بديلاً لتتابع اللعب برصيدك الحالي."
+  ],
+  [
+   "How can the audience watch?",
+   "كيف يتابع الجمهور المسابقة؟",
+   "If spectators are enabled, open the spectator link on a TV or projector. Players should keep their participant links open on their answering devices.",
+   "إذا فعّل المضيف المشاهدة، افتح رابط الجمهور على تلفاز أو جهاز عرض. ويحتفظ اللاعبون بروابط المشاركة مفتوحة على أجهزة الإجابة."
+  ],
+  [
+   "Can I run a UAE-only quiz in Arabic?",
+   "هل يمكنني تنظيم مسابقة بالعربية عن الإمارات فقط؟",
+   "Yes. When creating the game, select Arabic for the questions and United Arab Emirates for the category. Players can choose their interface language separately under Settings.",
+   "نعم. عند إنشاء المسابقة، اختر العربية لغةً للأسئلة وحدّد فئة «الإمارات العربية المتحدة». ويمكن لكل لاعب اختيار لغة الواجهة من «الإعدادات»."
+  ],
+  [
+   "Where do I find the results?",
+   "أين أجد النتائج؟",
+   "The final screen shows the outcome. Hosts can reopen a session from My games to review its results and export a report.",
+   "تظهر النتيجة في الشاشة الختامية. ويمكن للمضيف فتح الجلسة من «ألعابي» لمراجعة النتائج وتصدير التقرير."
+  ]
+ ]
+],
+ terms:[
+ "Terms of use",
+ "شروط الاستخدام",
+ [
+  [
+   "Playing fairly",
+   "اللعب النزيه",
+   "Use a respectful display name, follow the host’s rules and answer only for yourself or your team. Keep private invitations and PINs with the people they were issued to.",
+   "اختر اسماً لائقاً، والتزم بقواعد المضيف، وأجب عن نفسك أو عن فريقك فقط. احتفظ بالدعوات الخاصة والأرقام السرية مع الأشخاص الذين خُصّصت لهم."
+  ],
+  [
+   "Hosting an event",
+   "استضافة فعالية",
+   "Choose questions and media suitable for your audience and use material you have permission to share. Explain the scoring rules before play and handle scoring disputes during the event.",
+   "اختر أسئلة ووسائط تناسب جمهورك ويحق لك مشاركتها. وضّح قواعد احتساب النقاط قبل بدء اللعب وعالج أي اعتراض على النتيجة أثناء الفعالية."
+  ]
+ ]
+],
+ contact:[
+ "Contact",
+ "تواصل معنا",
+ [
+  [
+   "During a game",
+   "أثناء المسابقة",
+   "For a team PIN, a replacement device or a scoring question, speak to your event host. They control the session and can check what happened during play.",
+   "إذا احتجت إلى الرقم السري لفريقك أو تبديل جهازك أو الاستفسار عن النقاط، تواصل مع مضيف الفعالية. فهو يدير الجلسة ويمكنه مراجعة ما حدث أثناء اللعب."
+  ],
+  [
+   "Website and account enquiries",
+   "استفسارات الموقع والحساب",
+   "For a website issue, include the page name, your device and what happened. For a privacy enquiry, describe the information your request concerns. Leave out passwords, team PINs and private invitation links.",
+   "عند الإبلاغ عن مشكلة، اذكر اسم الصفحة والجهاز الذي تستخدمه وصف ما حدث. وللاستفسار عن الخصوصية، حدّد البيانات التي يتعلق بها طلبك. تجنّب إرسال كلمات المرور أو الأرقام السرية للفرق أو روابط الدعوة الخاصة."
+  ]
+ ]
+],
+ privacy:[
+ "Privacy notice",
+ "إشعار الخصوصية",
+ [
+  [
+   "What the game records",
+   "البيانات التي نسجّلها",
+   "We use manager account details to sign hosts in and associate games with their accounts. Game records include participant names, submitted answers, scores, response times and session activity so hosts can run events and review results.",
+   "نستخدم بيانات حساب المضيف لتسجيل دخوله وربط المسابقات بحسابه. وتشمل سجلات اللعب أسماء المشاركين والإجابات المرسلة والنقاط وأزمنة الإجابة ونشاط الجلسة، لتمكين المضيف من إدارة الفعالية ومراجعة نتائجها."
+  ],
+  [
+   "Who can see results?",
+   "من يمكنه الاطّلاع على النتائج؟",
+   "Your display name and score may appear on the event screen and in the host’s exported report. Use a nickname if you prefer. Your browser stores display preferences and device access information so you can return to the game. Use the Contact page for questions about your data.",
+   "قد يظهر اسمك المعروض ونقاطك على شاشة الفعالية وفي التقرير الذي يصدّره المضيف. يمكنك اختيار اسم مستعار. يحفظ متصفحك تفضيلات العرض وبيانات اعتماد الجهاز لتتمكن من العودة إلى اللعب. للاستفسار عن بياناتك، استخدم صفحة «تواصل معنا»."
+  ]
+ ]
+]};
  const social=String(settings.socialLinks||'').split(/[\s,]+/).map(http).filter(Boolean).slice(0,12);
  const contactButtons='<div class="actions">'+(settings.contactEmail?btn('Email the operator','إرسال بريد','data-action="contact"'):'')+social.map(url=>btn(new URL(url).hostname,new URL(url).hostname,'data-action="social" data-url="'+esc(url)+'"')).join('')+'</div>';
  const [en,ar,rows]=data[route];const key=route+(lang==='ar'?'Ar':'En');const override=['terms','privacy'].includes(route)?settings[key]:null;
- root.innerHTML='<section class="wide">'+title(en,ar)+'<div class="panel prose">'+(override?'<p style="white-space:pre-wrap">'+esc(override)+'</p>':rows.map(([e,a,d,b])=>route==='faq'?'<details><summary>'+t(e,a)+'</summary><p>'+t(d,b)+'</p></details>':'<section class="stack"><h2>'+t(e,a)+'</h2><p>'+t(d,b)+'</p></section>').join(''))+(route==='contact'?'<p>'+t('For tournament access, contact your event manager. For account or platform enquiries, use the operator’s contact address.','للوصول إلى البطولة، تواصل مع مدير الفعالية. وللاستفسارات المتعلقة بالحساب أو المنصة، استخدم عنوان مشغّل الموقع.')+'</p><p>'+esc(settings.contactEmail||t('The operator has not listed a contact address.','لم يُضف مشغّل الموقع عنواناً للتواصل.'))+'</p>'+contactButtons:'')+(route==='how'?'<div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('join','Join game','الانضمام للعبة')+'</div>':'')+'</div></section>';
+ root.innerHTML='<section class="wide">'+title(en,ar)+'<div class="panel prose">'+(override?'<p style="white-space:pre-wrap">'+esc(override)+'</p>':rows.map(([e,a,d,b])=>route==='faq'?'<details><summary>'+t(e,a)+'</summary><p>'+t(d,b)+'</p></details>':'<section class="stack"><h2>'+t(e,a)+'</h2><p>'+t(d,b)+'</p></section>').join(''))+(route==='contact'?'<p>'+ esc(settings.contactEmail||t('The operator has not listed a contact address.','لم يُضف مشغّل الموقع عنواناً للتواصل.'))+'</p>'+contactButtons:'')+(route==='how'?'<div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('join','Join game','الانضمام للعبة')+'</div>':'')+'</div></section>';
 }
 let appearanceReady=false;
 async function render(){

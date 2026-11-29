@@ -165,7 +165,7 @@ html[data-design="pending"] body {background:#222;color:#fff}
 html[data-design="basic"] {--basic-accent:var(--primary);--basic-secondary:var(--basic-accent)}
 html[data-design="basic"][data-flag="true"] {--basic-accent:#53ca91;--basic-secondary:#ed5363}
 html[data-design="basic"][data-flag="true"][data-theme="light"] {--basic-accent:#087548;--basic-secondary:#bb253c}
-html[data-design="basic"] #masthead {border-block-start:3px solid var(--basic-accent)!important}
+html[data-design="basic"][data-flag="true"] #masthead {border-block-start:3px solid var(--basic-accent)!important}
 html[data-design="basic"] :is(.hero,.lq-stage,.ar-stage) {border-inline-start:5px solid var(--basic-secondary)!important;background-color:var(--panel)!important}
 html[data-design="basic"] .portal {border-block-start:3px solid var(--basic-accent)!important}
 html[data-design="basic"] button:not(:disabled):hover {outline:1px solid var(--basic-accent)!important;outline-offset:1px}
@@ -295,7 +295,9 @@ html[data-design="basic"] .identity-color {border-inline-start:.45rem solid var(
     width:100%;min-width:0;padding-inline:clamp(2px,.6vw,.75rem);
     background:var(--panel);align-self:stretch;
   }
-  #foot .copyright {text-align:center;margin-block-end:.25rem}
+  #foot .copyright {text-align:center;margin-block-start:.25rem}
+  #foot .copyright,#foot.public-foot nav button {font-size:.92rem}
+  #masthead .image-brand {display:block;min-height:0;cursor:default;background:transparent;border:none}
   @media (max-width:40rem) {
     #masthead,#foot.public-foot {width:auto;margin-left:max(.75rem,env(safe-area-inset-left));margin-right:max(.75rem,env(safe-area-inset-right))}
   }
