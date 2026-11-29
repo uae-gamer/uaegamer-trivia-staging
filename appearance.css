@@ -175,3 +175,80 @@ html[data-design="basic"] input[type="color"]::-webkit-color-swatch {border:1px 
 html[data-design="basic"] .ar-score {border-inline-start:.45rem solid var(--team-color)!important}
 .identity-color {border-inline-start:.45rem solid var(--identity-color)}
 html[data-design="basic"] .identity-color {border-inline-start:.45rem solid var(--identity-color)!important}
+
+/* Shared interactive and editorial spacing. Gameplay answer tiles keep their
+   larger role-specific dimensions for touch devices and audience displays. */
+:root {
+  --ui-gap: .625rem;
+  --ui-section-gap: 1rem;
+  --ui-inset: clamp(.875rem,2vw,1.5rem);
+  --ui-target: max(44px,2.75rem);
+  --ui-control-radius: .625rem;
+}
+@media screen {
+  body {min-height:100svh}
+  #masthead {
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    grid-template-areas:"brand navigation utilities";align-items:center;
+    gap:var(--ui-gap);padding-top:max(.5rem,env(safe-area-inset-top));
+  }
+  #masthead .wordmark {grid-area:brand;justify-self:start;max-width:100%;white-space:normal;text-align:start}
+  #masthead .wordmark span {overflow-wrap:anywhere}
+  #masthead .nav {grid-area:navigation;justify-content:center}
+  #masthead .tools {grid-area:utilities;justify-content:flex-end}
+  #foot.public-foot {display:grid;justify-items:center;justify-content:center;text-align:center;gap:.25rem;
+    padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
+  body.arena-route #foot {display:none}
+  #foot nav,#masthead :is(.tools,.nav) {display:flex;flex-wrap:wrap;align-items:stretch;gap:.25rem}
+  #foot nav {justify-content:center}
+  #masthead .nav button,#masthead .tools button,#foot nav button,
+  #content .actions button,#content .ar-button,#content .bank-button,
+  #content .portal button,#content button[type=submit] {
+    min-height:var(--ui-target);min-width:44px;max-width:100%;
+    padding:.48rem .85rem;border-radius:var(--ui-control-radius);
+    line-height:1.4;overflow-wrap:anywhere;white-space:normal;
+  }
+  #masthead .wordmark {min-height:var(--ui-target)}
+  #content :is(.stack,.form-grid,.ar-stack,.ar-primary,.ar-rail,.lq-sections) {gap:var(--ui-section-gap)}
+  #content :is(.actions,.ar-actions,.ar-tools,.bank-row,.bank-tabs,.items) {gap:var(--ui-gap)}
+  #content :is(.panel,.portal,.bank-panel,.ar-panel,.ar-stage,.lq-section,.lq-stage) {
+    min-width:0;padding:var(--ui-inset);overflow-wrap:anywhere;
+  }
+  #content :is(.portals,.form-grid):has(>.portal) {align-items:stretch}
+  #content .portal {display:flex;flex-direction:column;align-items:stretch;gap:var(--ui-gap)}
+  #content .portal button {margin-top:auto;width:100%}
+  #content .portal p {margin-bottom:.25rem}
+  #content :is(label,fieldset,.team-line>*,.form-grid>*) {min-width:0}
+  #content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) {
+    min-height:var(--ui-target);max-width:100%;border-radius:var(--ui-control-radius)
+  }
+  #content :is(.feedback,.ar-error,.bank-notice):empty {margin:0;padding:0}
+  #content :is(.feedback,.ar-error,.bank-notice):empty:not([role]) {display:none}
+  @media (max-width:75rem) {
+    #masthead {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand utilities" "navigation navigation"}
+    #masthead .nav {width:100%;border-top:1px solid var(--line);padding-top:.25rem}
+  }
+  @media (max-width:40rem) {
+    #masthead {grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "utilities" "navigation";gap:.125rem}
+    #masthead .wordmark {justify-self:center;text-align:center}
+    #masthead .tools {justify-content:center}
+    #masthead .nav button {flex:0 1 auto;padding-inline:.7rem}
+    #content,.arena-route #content {
+      width:auto;margin-block:var(--ui-section-gap);
+      margin-left:max(.75rem,env(safe-area-inset-left));margin-right:max(.75rem,env(safe-area-inset-right));
+      min-height:0;
+    }
+    #content :is(.narrow,.wide) {margin-block:0}
+    #content .actions>button,#content .ar-actions>button {flex:1 1 8rem}
+    #content .team-line {grid-template-columns:auto minmax(0,1fr) auto}
+    #content .ar-top {min-width:0}
+    #foot.public-foot {margin-top:var(--ui-section-gap)}
+  }
+  @media (pointer:coarse) {
+    #content :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+      font-size:max(16px,1rem)
+    }
+    button {touch-action:manipulation}
+    #masthead,#foot {padding-left:max(.75rem,env(safe-area-inset-left));padding-right:max(.75rem,env(safe-area-inset-right))}
+  }
+}

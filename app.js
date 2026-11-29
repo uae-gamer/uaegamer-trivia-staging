@@ -39,8 +39,29 @@ function chrome(route){
  document.documentElement.classList.toggle('motion-off',settings.animations===false);
  const brand=esc(settings.siteName||defaults.siteName);
  const logo=http(settings.logo)||(settings.design==='classic'?'./favicon.svg':'./uae-mark.png');
- head.innerHTML='<button class="wordmark" data-go="" aria-label="'+brand+'">'+(settings.design==='basic'?'':'<img alt="" src="'+esc(logo)+'">')+'<span>'+brand+'</span></button><nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+nav('','Home','الرئيسية',route===''?'current':'')+nav('how','How to play','طريقة اللعب',route==='how'?'current':'')+(user?nav('dashboard','My games','ألعابي',route==='dashboard'?'current':''):'')+(profile?.role==='admin'?nav('admin','Administration','الإدارة'):'')+'</nav><div class="tools">'+btn(lang==='en'?'العربية':'English',lang==='ar'?'English':'العربية','data-action="lang"','quiet')+btn(theme==='dark'?'Light':'Dark',theme==='dark'?'فاتح':'داكن','data-action="theme" aria-label="'+t('Switch color theme','تغيير المظهر')+'"')+(user?nav('profile','Profile','حسابي'):nav('login','Log in','دخول','primary'))+'</div>';
- foot.className='public-foot';foot.innerHTML='<strong>'+brand+'</strong><div>'+nav('faq','FAQ','أسئلة شائعة')+nav('contact','Contact','تواصل معنا')+nav('terms','Terms','الشروط')+nav('privacy','Privacy','الخصوصية')+'</div>';
+ const destination=(path,en,ar)=>{
+  const selected=route===path;
+  return btn(en,ar,'data-go="'+path+'"'+(selected?' aria-current="page"':''),selected?'current':'');
+ };
+ const mainNav=[
+  destination('','Home','الرئيسية'),destination('join','Join','انضمام'),destination('watch','Watch','مشاهدة'),
+  destination('how','How to play','طريقة اللعب')
+ ];
+ if(user)mainNav.push(destination('dashboard','My games','ألعابي'));
+ if(profile?.role==='admin')mainNav.push(destination('admin','Administration','الإدارة'));
+ const utilities=[
+  btn(lang==='en'?'العربية':'English',lang==='ar'?'English':'العربية','data-action="lang"','quiet'),
+  btn(theme==='dark'?'Light':'Dark',theme==='dark'?'فاتح':'داكن','data-action="theme" aria-label="'+t('Switch color theme','تغيير المظهر')+'"'),
+  user?destination('profile','Profile','حسابي'):destination('login','Log in','دخول')
+ ];
+ head.innerHTML='<button class="wordmark" data-go="" aria-label="'+brand+'">'+(settings.design==='basic'?'':'<img alt="" src="'+esc(logo)+'">')+'<span>'+brand+'</span></button>'+
+  '<nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+mainNav.join('')+'</nav>'+
+  '<div class="tools">'+utilities.join('')+'</div>';
+ foot.className='public-foot';
+ foot.innerHTML='<strong>'+brand+'</strong><nav aria-label="'+t('Footer navigation','روابط التذييل')+'">'+[
+  destination('faq','FAQ','أسئلة شائعة'),destination('contact','Contact','تواصل معنا'),
+  destination('terms','Terms','الشروط'),destination('privacy','Privacy','الخصوصية')
+ ].join('')+'</nav>';
  document.body.classList.toggle('arena-route',/^(team|manager|watch|live-play|live-host|live-watch)\//.test(route));
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-action]');if(!b)return;
