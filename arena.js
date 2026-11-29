@@ -1,3 +1,4 @@
+import {spectatorBracket} from './spectator-bracket.js';
 import {countdownCue} from './arena-tools.js';
 import {node,button,qrCanvas,safeColor,csv,download,soundboard} from './arena-tools.js';
 
@@ -392,9 +393,10 @@ export async function mountArena(ctx, route) {
       const chosen=committed?state.selected===o.id:choose && choice===o.id;
       const el=node(choose?'button':'div','ar-option',
         node('span','ar-letter',ar?['أ','ب','ج','د','هـ','و'][i]:String.fromCharCode(65+i)),contentNode('span','ar-option-label',o));
+      if(committed&&chosen)el.dataset.picked='true';
       if(p==='revealed' && (o.id===state.correct || o.id===state.selected)){
         const right=o.id===state.correct;el.dataset.result=right?'correct':'incorrect';
-        el.append(node('strong','ar-result-label',right?t('✓ Correct answer','✓ الإجابة الصحيحة'):t('✕ Locked answer','✕ الإجابة المثبتة')));
+        el.append(node('strong','ar-result-label',right&&chosen?t('✓ Selected and correct','✓ الإجابة المختارة صحيحة'):right?t('✓ Correct answer','✓ الإجابة الصحيحة'):t('✕ Locked answer','✕ الإجابة المثبتة')));
       }
       if(choose){el.type='button';el.setAttribute('aria-pressed',String(chosen));el.onclick=()=>{
         if(phase()!=='active'||failed)return;
@@ -682,6 +684,7 @@ export async function mountArena(ctx, route) {
   function render() {
     if(!alive()||!state)return;
     // Keep details open and keyboard position stable across database revisions.
+    const bracketScroll=content.querySelector('.tb-scroll')?.scrollLeft||0;
     const prior=new Map([...content.querySelectorAll('details')].map(x=>[x.firstElementChild?.textContent,x.open]));
     const focused=content.contains(document.activeElement)?document.activeElement.textContent:null;
     const p=phase();frame.dataset.phase=p;
@@ -713,7 +716,7 @@ export async function mountArena(ctx, route) {
         actionButton(t('View report & export','عرض التقرير وتصديره'),results)),logs());
       layout.append(rail);
     }
-    primary.append(bracket());
+    primary.append(mode==='watch'?spectatorBracket(state,t,number):bracket());
     if(p==='completed' && state.champion){
       const standings=node('ol','ar-list');
       for(const r of state.standings||[])standings.append(node('li','',r.name+' · '+(r.place!=null?t('Place','المركز')+' '+number(r.place):textFor(labels,r.status))));
@@ -722,6 +725,7 @@ export async function mountArena(ctx, route) {
         node('strong','',teamName(state.champion)),node('p','',t('Teams Tournament Champion','بطل البطولة الجماعية')),node('p','',code)));
     }
     content.replaceChildren(top,layout);
+    const scroll=content.querySelector('.tb-scroll');if(scroll)scroll.scrollLeft=bracketScroll;
     for(const d of content.querySelectorAll('details')){const k=d.firstElementChild?.textContent;if(prior.has(k))d.open=prior.get(k);}
     if(focused && !currentDialog){
       const b=[...content.querySelectorAll('button')].find(x=>x.textContent===focused && !x.disabled);b?.focus({preventScroll:true});

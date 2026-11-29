@@ -276,7 +276,7 @@ export async function mountLiveArena(ctx,route){
    if(interactive){
     el.type='button';el.disabled=busy||failed||seconds()<=0||(chosen!=null&&settings().allowChange===false&&chosen!==o.id);el.setAttribute('aria-pressed',String(chosen===o.id));el.onclick=()=>choose(o,i);
    }
-   if(me?.answer!=null&&me.answer===o.id)el.append(badge(t('Your locked choice','إجابتك المثبّتة')));
+   if(me?.answer!=null&&me.answer===o.id){el.dataset.picked='true';el.append(badge(t('Your locked choice','إجابتك المثبّتة')));}
    if(state.correct!=null&&state.correct===o.id){el.dataset.correct='true';el.append(badge(t('Correct','صحيحة')));}
    opts.append(el);
   });
