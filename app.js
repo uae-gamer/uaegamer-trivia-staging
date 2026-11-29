@@ -15,16 +15,18 @@ const err=e=>{const s=String(e?.message||e||'');const patterns=[[/Invalid login 
 async function rpc(name,args={}){if(!sdk)throw Error(t('Connect a staging Supabase project to use this feature.','يلزم ربط مشروع Supabase تجريبي لاستخدام هذه الميزة.'));const {data,error}=await sdk.rpc(name,args);if(error)throw error;return data;}
 function applyAppearance(){
  const page=document.documentElement;
- const uae=settings.design!=='classic';
- page.dataset.design=uae?'uae':'classic';
+ const basic=settings.design==='basic', uae=!basic&&settings.design!=='classic';
+ page.dataset.design=basic?'basic':uae?'uae':'classic';
+ const scale=Math.max(70,Math.min(150,Number(settings.fontScale)||100));
+ page.style.fontSize=scale+'%';page.style.setProperty('--font-scale',String(scale/100));
  page.style.removeProperty('--primary');
  if(!uae&&/^#[\da-f]{6}$/i.test(settings.primaryColor||''))page.style.setProperty('--primary',settings.primaryColor);
  const latin=settings.fontFamily;
  if(latin&&/^[A-Za-z ,'-]{2,80}$/.test(latin))page.style.setProperty('--latin-font',latin+',Tahoma,Arial,sans-serif');
  else page.style.removeProperty('--latin-font');
- const icon=http(settings.favicon)||(uae?'./uae-mark.png':'./favicon.svg');
+ const icon=basic?'data:,':http(settings.favicon)||(uae?'./uae-mark.png':'./favicon.svg');
  const link=document.querySelector('link[rel=icon]');link.removeAttribute('type');link.href=icon;
- document.querySelector('meta[name=theme-color]').content=uae?(theme==='light'?'#f2f6f3':'#101a17'):(theme==='light'?'#f2f3fa':'#0c1022');
+ document.querySelector('meta[name=theme-color]').content=basic?(theme==='light'?'#ffffff':'#141414'):uae?(theme==='light'?'#f2f6f3':'#101a17'):(theme==='light'?'#f2f3fa':'#0c1022');
 }
 function chrome(route){
  applyAppearance();
@@ -35,7 +37,7 @@ function chrome(route){
  document.documentElement.classList.toggle('motion-off',settings.animations===false);
  const brand=esc(settings.siteName||defaults.siteName);
  const logo=http(settings.logo)||(settings.design==='classic'?'./favicon.svg':'./uae-mark.png');
- head.innerHTML='<button class="wordmark" data-go="" aria-label="'+brand+'"><img alt="" src="'+esc(logo)+'"><span>'+brand+'</span></button><nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+nav('','Home','الرئيسية',route===''?'current':'')+nav('how','How to play','طريقة اللعب',route==='how'?'current':'')+(user?nav('dashboard','My games','ألعابي',route==='dashboard'?'current':''):'')+(profile?.role==='admin'?nav('admin','Administration','الإدارة'):'')+'</nav><div class="tools">'+btn(lang==='en'?'العربية':'English',lang==='ar'?'English':'العربية','data-action="lang"','quiet')+btn(theme==='dark'?'☀':'☾',theme==='dark'?'☀':'☾','data-action="theme" aria-label="'+t('Switch color theme','تغيير المظهر')+'"')+(user?nav('profile','Profile','حسابي'):nav('login','Log in','دخول','primary'))+'</div>';
+ head.innerHTML='<button class="wordmark" data-go="" aria-label="'+brand+'">'+(settings.design==='basic'?'':'<img alt="" src="'+esc(logo)+'">')+'<span>'+brand+'</span></button><nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+nav('','Home','الرئيسية',route===''?'current':'')+nav('how','How to play','طريقة اللعب',route==='how'?'current':'')+(user?nav('dashboard','My games','ألعابي',route==='dashboard'?'current':''):'')+(profile?.role==='admin'?nav('admin','Administration','الإدارة'):'')+'</nav><div class="tools">'+btn(lang==='en'?'العربية':'English',lang==='ar'?'English':'العربية','data-action="lang"','quiet')+btn(theme==='dark'?'Light':'Dark',theme==='dark'?'فاتح':'داكن','data-action="theme" aria-label="'+t('Switch color theme','تغيير المظهر')+'"')+(user?nav('profile','Profile','حسابي'):nav('login','Log in','دخول','primary'))+'</div>';
  foot.className='public-foot';foot.innerHTML='<strong>'+brand+'</strong><div>'+nav('faq','FAQ','أسئلة شائعة')+nav('contact','Contact','تواصل معنا')+nav('terms','Terms','الشروط')+nav('privacy','Privacy','الخصوصية')+'</div>';
  document.body.classList.toggle('arena-route',/^(team|manager|watch|live-play|live-host|live-watch)\//.test(route));
 }
@@ -50,7 +52,7 @@ document.querySelector('.skip').onclick=e=>{e.preventDefault();root.focus();};
 function home(){
  const portals=[['✦','Host a game','استضف لعبة','Choose a game mode, set the rules and invite your players.','اختر نمط اللعبة وحدّد القواعد وادعُ المشاركين.','create','Create game','إنشاء لعبة'],['⚑','Join a game','انضم إلى اللعبة','Enter a session code or open your private team invitation.','أدخل رمز الجلسة أو افتح دعوة فريقك الخاصة.','join','Join game','الانضمام للعبة'],['▣','Watch the action','شاهد المنافسة','Open the live scoreboard on a phone, TV or projector.','اعرض النتائج المباشرة على الهاتف أو التلفاز أو جهاز العرض.','watch','Watch game','مشاهدة لعبة']];
  const customTitle=settings[lang==='ar'?'homeTitleAr':'homeTitleEn'],customIntro=settings[lang==='ar'?'homeTextAr':'homeTextEn'];
- root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t('Take the <em>trivia crown.</em>','من يحصد <em>كأس التحدّي؟</em>'))+'</h1><p>'+esc(customIntro||t('Bring everyone together for a knockout tournament or a simultaneous quiz.','اجمع المشاركين في بطولة خروج المغلوب أو مسابقة يجيب فيها الجميع معاً.'))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div><div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div></section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+icon+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
+ root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t('Take the <em>trivia crown.</em>','من يحصد <em>كأس التحدّي؟</em>'))+'</h1><p>'+esc(customIntro||t('Play Teams Tournament or challenge everyone at once in Individual Fast.','اجمع المشاركين للعب في بطولة جماعية أو مسابقة فردية سريعة.'))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div>'+(settings.design==='basic'?'':'<div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div>')+'</section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+icon+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
 }
 function formPage(en,ar,content,desc='',ad=''){root.innerHTML='<section class="narrow">'+title(en,ar,desc,ad)+'<form class="panel stack">'+content+status+'</form></section>';return root.querySelector('form');}
 function submit(f,fn){f.onsubmit=async e=>{e.preventDefault();if(f.dataset.busy)return;f.dataset.busy='1';const b=f.querySelector('[type=submit]');if(b)b.disabled=true;msg(f,'');try{await fn(new FormData(f));}catch(error){msg(f,err(error));}finally{delete f.dataset.busy;if(b)b.disabled=false;}};}
@@ -79,8 +81,8 @@ function myProfile(){if(!requireUser('profile'))return;const f=formPage('My prof
 function modeInfo(){
  const cfg=settings.liveQuiz||{};
  return {
-  knockout:{name:t('Knockout Tournament','بطولة خروج المغلوب'),enabled:cfg.knockoutEnabled!==false},
-  live:{name:t(cfg.nameEn||'Live Quiz',cfg.nameAr||'المسابقة المباشرة'),enabled:cfg.liveEnabled!==false,
+  knockout:{name:t('Teams Tournament','بطولة جماعية'),enabled:cfg.knockoutEnabled!==false},
+  live:{name:t(cfg.nameEn||'Individual Fast',cfg.nameAr||'فردية سريعة'),enabled:cfg.liveEnabled!==false,
    description:t(cfg.descriptionEn||'Individuals or teams answer together and compete for a place on the podium.',cfg.descriptionAr||'يجيب الأفراد أو الفرق في الوقت نفسه ويتنافسون على مراكز منصة التتويج.')}
  };
 }
@@ -173,9 +175,9 @@ function info(route){
  ['Reveal and advance','اكشف الإجابة وتقدّم','The manager reveals the answer and advances the turn. The highest score wins the match. A tie goes to paired sudden-death questions.','يكشف المدير الإجابة وينقل الدور. يفوز صاحب أعلى نتيجة، وعند التعادل يجيب كل فريق عن سؤال إضافي في كل دورة.'],
  ['Follow the final','تابع النهائي','Open the spectator screen on a TV to follow the bracket, scores and championship.','اعرض واجهة الجمهور على التلفاز لمتابعة الجدول والنتائج والمباراة النهائية.']]],
  faq:['Frequently asked questions','الأسئلة الشائعة',[
- ['Do players need accounts?','هل يحتاج اللاعبون إلى حسابات؟','Only managers need accounts. For Knockout, answer using your private team invitation. For a simultaneous quiz, enter its code, choose a name and join the lobby.','يحتاج المديرون فقط إلى حسابات. في بطولة خروج المغلوب استخدم دعوة فريقك الخاصة للإجابة. وفي المسابقة المباشرة أدخل الرمز واختر اسماً وانضم إلى الردهة.'],
+ ['Do players need accounts?','هل يحتاج اللاعبون إلى حسابات؟','Only managers need accounts. For Teams Tournament, answer using your private team invitation. For a simultaneous quiz, enter its code, choose a name and join the lobby.','يحتاج المديرون فقط إلى حسابات. في بطولة جماعية استخدم دعوة فريقك الخاصة للإجابة. وفي فردية سريعة أدخل الرمز واختر اسماً وانضم إلى الردهة.'],
  ['Can we change a locked answer?','هل يمكن تعديل إجابة مثبتة؟','You can change your selection until you lock it. The server records the lock and checks the deadline.','يمكن تعديل الاختيار إلى حين تثبيته. يسجّل الخادم التثبيت ويتحقق من المهلة الزمنية.'],
- ['Can I reconnect to a live quiz?','هل أستطيع العودة إلى المسابقة المباشرة؟','Reopen the participant link in the same browser. Your device credential restores your score and locked answers. Ask the host for help when changing devices.','أعد فتح رابط المشاركة في المتصفح نفسه لاستعادة نقاطك وإجاباتك المثبّتة. استعن بالمدير عند تغيير الجهاز.'],
+ ['Can I reconnect to Individual Fast?','هل أستطيع العودة إلى فردية سريعة؟','Reopen the participant link in the same browser. Your device credential restores your score and locked answers. Ask the host for help when changing devices.','أعد فتح رابط المشاركة في المتصفح نفسه لاستعادة نقاطك وإجاباتك المثبّتة. استعن بالمدير عند تغيير الجهاز.'],
  ['What happens with an odd number of teams?','ماذا يحدث إذا كان عدد الفرق فردياً؟','The tournament engine assigns the necessary byes. In round-based play, it favors teams with fewer previous byes.','يخصّص النظام تأهلاً تلقائياً عند الحاجة. وفي نظام القرعة لكل جولة يُفضّل الفرق الأقل حصولاً على تأهل تلقائي سابقاً.'],
  ['What if our device disconnects?','ماذا لو انقطع الاتصال؟','Reopen the team screen on the same browser. Ask the manager for device replacement if you have moved to another device.','أعد فتح شاشة الفريق على المتصفح نفسه. اطلب من المدير استبدال جهاز الإجابة عند الانتقال إلى جهاز آخر.']]],
  terms:['Terms of use','شروط الاستخدام',[

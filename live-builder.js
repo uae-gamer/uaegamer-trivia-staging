@@ -31,7 +31,7 @@ export async function mountLiveBuilder(ctx){
    ['LIMIT',['A value exceeds the administrator’s limits.','إحدى القيم تتجاوز حدود المسؤول.']],
    ['STALE',['This template changed elsewhere. Reopen it and try again.','عُدّل القالب من جهاز آخر. افتحه مجدداً.']],
    ['DENIED',['Access denied. Check the selected banks and template visibility.','تعذّر الوصول. تحقق من صلاحية البنوك وخصوصية القالب.']],
-   ['DISABLED',['New Live Quiz sessions are disabled.','إنشاء جلسات المسابقة المباشرة معطّل.']],
+   ['DISABLED',['New Individual Fast sessions are disabled.','إنشاء جلسات فردية سريعة معطّل.']],
    ['NAME',['Enter a name of 1 to 100 characters.','أدخل اسماً من حرف واحد إلى ١٠٠ حرف.']]];
   return pairs.find(([key])=>s.includes(key))?.[1]?.[lang==='ar'?1:0]||t('Could not complete this action. Review the configuration and try again.','تعذّر تنفيذ العملية. راجع الإعدادات وحاول مجدداً.');
  };
@@ -208,7 +208,7 @@ export async function mountLiveBuilder(ctx){
  function render(){
   if(signal?.aborted)return;
   const sections=[basics,questions,rules,review];
-  const title=lang==='ar'?(cfg.limits.nameAr||'المسابقة المباشرة'):(cfg.limits.nameEn||'Live Quiz');
+  const title=lang==='ar'?(cfg.limits.nameAr||'فردية سريعة'):(cfg.limits.nameEn||'Individual Fast');
   const shell=node('section','stack',node('h1','',title),templateShelf(),node('p','muted',t('Step','الخطوة')+' '+(d.step+1)+' / 4'));
   const body=sections[d.step]();
   const back=btn('Back','السابق',()=>{d.step--;render();});back.disabled=!d.step;

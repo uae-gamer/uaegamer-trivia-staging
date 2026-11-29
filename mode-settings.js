@@ -1,7 +1,7 @@
 // Public platform policy is kept separate from the rules of a running game.
 export const modeSettings = [
- ['knockoutEnabled','Allow new knockout tournaments','السماح بإنشاء بطولات خروج المغلوب','checkbox'],
- ['liveEnabled','Allow new live quizzes','السماح بإنشاء مسابقات مباشرة','checkbox'],
+ ['knockoutEnabled','Allow new Teams Tournament sessions','السماح بإنشاء جلسات بطولة جماعية','checkbox'],
+ ['liveEnabled','Allow new Individual Fast sessions','السماح بإنشاء جلسات فردية سريعة','checkbox'],
  ['nameEn','English mode name','اسم النمط بالإنجليزية'],
  ['nameAr','Arabic mode name','اسم النمط بالعربية'],
  ['descriptionEn','English mode description','وصف النمط بالإنجليزية','textarea'],

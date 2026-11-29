@@ -55,7 +55,7 @@ export async function openLiveReport(ctx,code) {
   if(!document.querySelector('link[data-live-report-style]')){sheet.dataset.liveReportStyle='';document.head.append(sheet);}
   const closeButton=button(t('Close','إغلاق'),close);
   const print=node('section','live-report-print',node('h1','',report.name),
-    node('p','',t('Live Quiz','المسابقة المباشرة')+' · '+code),
+    node('p','',t('Individual Fast','فردية سريعة')+' · '+code),
     node('h2','',t('Participant performance','أداء المشاركين')));
   if(report.duration_seconds!=null)print.append(node('p','',t('Elapsed session time','مدة المسابقة')+' · '+seconds(report.duration_seconds*1000)));
   print.append(table([t('Rank','المركز'),t('Name','الاسم'),t('Points','النقاط'),t('Correct','صحيحة'),t('Incorrect','خطأ'),t('Unanswered','دون إجابة'),t('Accuracy','الدقة'),t('Completion','نسبة المشاركة'),t('Average response','متوسط زمن الإجابة')],

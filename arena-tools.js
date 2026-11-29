@@ -65,14 +65,15 @@ export function csv(rows) {
 
 const sounds = {
   start:[392,523,659], start_match:[392,493], category:[349], card:[440,523],
-  warning:[660], locked:[523,659], correct:[523,659,784], incorrect:[330,247],
+  question:[392,587,784], answering:[294,349], fifth:[392,494,587,740,880],
+  sudden:[196,233,196,277,392], pulse:[220], warning:[660], urgent:[784,988], locked:[784,392,784], correct:[523,659,784], incorrect:[330,247],
   expired:[294,220], victory:[392,494,587,784], champion:[392,523,659,784,1046]
 };
 
 export function soundboard() {
   let ctx, loop = 0, volume = .22, effects = false;
   function tone(frequency, start, duration, gain) {
-    if (!ctx || ctx.state !== 'running') return;
+    if (!volume || !ctx || ctx.state !== 'running') return;
     const wave = ctx.createOscillator(), level = ctx.createGain();
     wave.type = 'sine';
     wave.frequency.value = frequency;
@@ -97,7 +98,7 @@ export function soundboard() {
     },
     enable(v) {effects = Boolean(v);},
     play(key) {
-      if (!effects || !ctx || !sounds[key]) return;
+      if (!effects || !volume || !ctx || !sounds[key]) return;
       for (const [i,pitch] of sounds[key].entries()) tone(pitch,ctx.currentTime+.02+i*.12,.16,.42);
     },
     background(on) {
@@ -109,4 +110,11 @@ export function soundboard() {
     },
     stop() {clearInterval(loop); if(ctx) void ctx.close().catch(()=>{});}
   };
+}
+
+export function countdownCue(seconds) {
+  if (seconds === 0) return 'expired';
+  if (seconds <= 2) return 'urgent';
+  if (seconds <= 5) return 'warning';
+  if (seconds === 8 || seconds === 10) return 'pulse';
 }

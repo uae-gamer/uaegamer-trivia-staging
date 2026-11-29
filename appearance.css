@@ -118,3 +118,43 @@
     border-inline-start: .24cm solid #ac2736;
   }
 }
+
+/* Basic mode retains question media and QR codes. Neutral surfaces and outlined
+   actions keep the same accent usable even with a very light custom color. */
+:root[data-design="basic"] {
+  --page:#141414; --panel:#1d1d1d; --panel2:#2b2b2b; --line:#696969;
+  --text:#fafafa; --muted:#ccc; --radius:.45rem;
+}
+:root[data-design="basic"][data-theme="light"] {
+  --page:#fff; --panel:#fafafa; --panel2:#eee; --line:#888;
+  --text:#161616; --muted:#444;
+}
+html[data-design="basic"] :is(body, dialog, .arena, .bank-workspace) {
+  background:var(--page);color:var(--text);
+  --accent:var(--primary); --warn:var(--text); --bad:var(--text); --good:var(--text);
+  --a-bg:var(--page); --a-panel:var(--panel); --a-tile:var(--panel2); --a-line:var(--line);
+  --a-text:var(--text); --a-sub:var(--muted); --a-brand:var(--primary);
+}
+html[data-design="basic"] body :where(*, *::before, *::after) {
+  animation:none!important; transition:none!important; box-shadow:none!important;
+  text-shadow:none!important; backdrop-filter:none!important; background-image:none!important;
+  color:var(--text)!important; border-color:var(--line)!important;
+  background-color:transparent!important; outline-color:var(--text)!important;
+}
+html[data-design="basic"] :is(.stage,.marker,.spark,.ar-confetti) {display:none!important}
+html[data-design="basic"] :is(.hero,.portal,.panel,.lq-section,.lq-stage,.ar-stage,dialog,select,option,textarea,input,button,details[open]) {
+  background-color:var(--panel)!important;
+}
+html[data-design="basic"] dialog::backdrop {background:#000a!important}
+html[data-design="basic"] :is(button,input,select,textarea) {min-height:44px;accent-color:var(--primary)}
+html[data-design="basic"] :is(input[type="checkbox"],input[type="radio"]) {min-height:0}
+html[data-design="basic"] :is(.primary,[data-kind="primary"],[aria-pressed="true"],.current,[data-correct="true"],[data-result="correct"]) {
+  border:2px solid var(--primary)!important;background-color:var(--panel2)!important;font-weight:750;
+}
+html[data-design="basic"] :is([aria-pressed="true"],.current) {text-decoration:underline}
+html[data-design="basic"] .hero {display:block;min-height:auto;padding:clamp(1rem,3vw,2rem);border-radius:var(--radius)}
+html[data-design="basic"] .hero-copy {max-width:64ch;padding:0}
+html[data-design="basic"] .hero h1 {font-size:clamp(1.8rem,calc(4vw * var(--font-scale,1)),3rem)}
+html[data-design="basic"] #masthead {min-height:0;padding-block:.4rem}
+html[data-design="basic"] :is(input[type="color"],progress) {filter:grayscale(1)}
+html[data-design="basic"] :is(.ar-modal,dialog) {background-color:var(--page)!important}

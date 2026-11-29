@@ -1,3 +1,4 @@
+import {countdownCue} from './arena-tools.js';
 import {node,button,qrCanvas,safeColor,csv,download,soundboard} from './arena-tools.js';
 
 const pendingInvites = new Map();
@@ -224,7 +225,7 @@ export async function mountArena(ctx, route) {
       clockEl.textContent=number(Math.floor(s/60))+':'+new Intl.NumberFormat(ar?'ar-AE':'en-AE',{minimumIntegerDigits:2}).format(s%60);
       clockEl.dataset.low=String(s<=10);
     }
-    if(state.phase==='active' && s<=5 && s!==seenSeconds) audio.play(s?'warning':'expired');
+    if(state.phase==='active' && s<=10 && s!==seenSeconds && state.settings?.sound!==false) audio.play(countdownCue(s));
     seenSeconds=s;
     if(lockEl) lockEl.disabled=p!=='active'||!choice||Boolean(failed);
     if(revealEl) revealEl.disabled=!['locked','expired'].includes(p);
@@ -294,10 +295,11 @@ export async function mountArena(ctx, route) {
     }finally{loading=false;if(repeat){repeat=false;void refresh();}}
   }
   function playTransition(old,next) {
-    if(!old || old.version===next.version || next.settings?.sound===false)return;
-    const byPhase={category:'start_match',card:'category',active:'card',locked:'locked',
+    if(!old || old.version===next.version || next.settings?.sound===false || ctx.settings?.sound===false)return;
+    const byPhase={category:'start_match',card:'category',active:next.sudden?'sudden':next.turn_no===5?'fifth':'question',locked:'locked',
       completed:'champion',match_ready:old.phase==='lobby'?'start':'victory'};
-    if(next.phase==='revealed')audio.play(next.selected!=null && next.selected===next.correct?'correct':'incorrect');
+    if(next.sudden&&!old.sudden&&next.phase!=='active')audio.play('sudden');
+    else if(next.phase==='revealed'&&old.phase!=='revealed')audio.play(next.selected!=null && next.selected===next.correct?'correct':'incorrect');
     else if(next.phase!==old.phase)audio.play(byPhase[next.phase]);
   }
   function media(q,stage) {
@@ -349,7 +351,7 @@ export async function mountArena(ctx, route) {
       for(const c of state.categories||[]){
         const label=ar ? c.category_ar || c.name : c.name;
         const el=node(canPlay&&c.count>0?'button':'div','ar-category',
-          node('strong','',(c.icon?c.icon+' ':'')+label),node('small','',number(c.count)+' '+t('available','متاح')));
+          node('strong','',(ctx.settings?.design!=='basic'&&c.icon?c.icon+' ':'')+label),node('small','',number(c.count)+' '+t('available','متاح')));
         el.style.setProperty('--team-color',safeColor(c.color));
         if(el.tagName==='BUTTON'){el.type='button';el.onclick=()=>command('category',{category:c.name}).catch(report);}
         else el.setAttribute('aria-disabled','true');
@@ -396,6 +398,7 @@ export async function mountArena(ctx, route) {
       }
       if(choose){el.type='button';el.setAttribute('aria-pressed',String(chosen));el.onclick=()=>{
         if(phase()!=='active'||failed)return;
+        if(choice!==o.id && state.settings?.sound!==false)audio.play('answering');
         choice=o.id;
         for(const item of grid.children)item.setAttribute('aria-pressed',String(item===el));
         if(lockEl)lockEl.disabled=false;
@@ -436,7 +439,7 @@ export async function mountArena(ctx, route) {
         choosePanel(stage,canPlay);
       }
       if(p==='lobby')stage.append(node('p','ar-sub',t('Teams can join now. The manager will start the tournament.','يمكن للفرق الانضمام الآن. سيبدأ المدير البطولة.')),
-        node('div','ar-tools',...(state.teams||[]).map(x=>badge((x.icon?x.icon+' ':'')+x.name))));
+        node('div','ar-tools',...(state.teams||[]).map(x=>badge((ctx.settings?.design!=='basic'&&x.icon?x.icon+' ':'')+x.name))));
       if(p==='match_ready')stage.append(node('p','ar-sub',t('The next match starts when the manager is ready.','تبدأ المباراة التالية عندما يكون المدير جاهزاً.')));
       if(p==='exhausted')stage.append(node('p','ar-banner',t('The bank has run out of eligible questions. The manager can add eligible questions and retry.','نفدت الأسئلة المؤهلة. يمكن للمدير إضافة أسئلة ملائمة ثم إعادة المحاولة.')));
     }
@@ -716,7 +719,7 @@ export async function mountArena(ctx, route) {
       for(const r of state.standings||[])standings.append(node('li','',r.name+' · '+(r.place!=null?t('Place','المركز')+' '+number(r.place):textFor(labels,r.status))));
       primary.append(heading(t('Final standings','الترتيب النهائي'),standings));
       primary.append(node('div','ar-cert',node('p','',state.name),node('h2','',t('Certificate of Achievement','شهادة إنجاز')),
-        node('strong','',teamName(state.champion)),node('p','',t('Knockout Tournament Champion','بطل منافسات خروج المغلوب')),node('p','',code)));
+        node('strong','',teamName(state.champion)),node('p','',t('Teams Tournament Champion','بطل البطولة الجماعية')),node('p','',code)));
     }
     content.replaceChildren(top,layout);
     for(const d of content.querySelectorAll('details')){const k=d.firstElementChild?.textContent;if(prior.has(k))d.open=prior.get(k);}

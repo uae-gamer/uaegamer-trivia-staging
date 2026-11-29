@@ -1,3 +1,4 @@
+import {countdownCue} from './arena-tools.js';
 import {node,button,qrCanvas,soundboard} from './arena-tools.js';
 import {resolveQuestionMedia} from './question-media.mjs';
 
@@ -24,6 +25,7 @@ export async function mountLiveArena(ctx,route){
  const {root,t,rpc,sdk,lang}=ctx;
  const [prefix,rawCode,marker,rawTicket]=route.replace(/^#?\/?/,'').split('/');
  const view=prefix.replace('live-',''), code=(rawCode||'').toUpperCase();
+ const basic=ctx.settings?.design==='basic';
  const host=view==='host', play=view==='play', watch=view==='watch';
  const area=node('section','arena live-quiz'), content=node('div','lq-sections');
  const notice=node('p','ar-error'),layer=node('div'),net=node('span','ar-connection');
@@ -36,7 +38,7 @@ export async function mountLiveArena(ctx,route){
  const numeric=new Intl.NumberFormat(lang==='ar'?'ar-AE':'en-AE',{maximumFractionDigits:1});
  const n=x=>numeric.format(Number(x)||0);
  const settings=()=>state?.settings||{};
- const label=()=>ctx.liveConfig?.[lang==='ar'?'nameAr':'nameEn']||t('Live Quiz','المسابقة المباشرة');
+ const label=()=>ctx.liveConfig?.[lang==='ar'?'nameAr':'nameEn']||t('Individual Fast','فردية سريعة');
  const phaseLabel=p=>phases[p]?t(...phases[p]):p;
  const badge=x=>node('span','ar-badge',x);
  const section=(title,...kids)=>node('section','lq-section',node('h2','',title),...kids);
@@ -109,8 +111,8 @@ export async function mountLiveArena(ctx,route){
   const form=node('form','lq-join');const isTeam=settings().participation==='team';
   const name=input(form,isTeam?t('Team name','اسم الفريق'):t('Nickname','الاسم المستعار'),'text',joinDraft.name,{maxlength:'32',required:'',autocomplete:'off',dir:'auto'});
   name.oninput=()=>{joinDraft.name=name.value;};
-  const icon=node('select');for(const a of avatarChoices){const opt=node('option','',a||t('No avatar','بدون صورة'));opt.value=a;icon.append(opt);}icon.value=joinDraft.avatar;icon.onchange=()=>{joinDraft.avatar=icon.value;};
-  form.append(node('label','ar-field',t('Avatar','الرمز'),icon));const color=input(form,t('Color','اللون'),'color',joinDraft.color);color.oninput=()=>{joinDraft.color=color.value;};
+  const icon=node('select');for(const a of (basic?['']:avatarChoices)){const opt=node('option','',a||t('No avatar','بدون صورة'));opt.value=a;icon.append(opt);}icon.value=joinDraft.avatar;icon.onchange=()=>{joinDraft.avatar=icon.value;};
+  if(!basic)form.append(node('label','ar-field',t('Avatar','الرمز'),icon));const color=input(form,t('Color','اللون'),'color',joinDraft.color);color.oninput=()=>{joinDraft.color=color.value;};
   const btn=button(t('Join quiz','انضم إلى المسابقة'),()=>{},'primary');btn.type='submit';btn.disabled=state.lobby_locked===true||['completed','cancelled'].includes(state.phase);
   form.append(btn);form.onsubmit=async e=>{e.preventDefault();if(btn.disabled||busy)return;btn.disabled=true;busy=true;notice.textContent='';try{await identify('live_join',{p_code:code,p_name:name.value.trim(),p_avatar:icon.value,p_color:color.value});}catch(err){report(err);}finally{busy=false;if(alive()){btn.disabled=false;render();}}};
   return section(isTeam?t('Join as a team','انضم كفريق'):t('Join the quiz','الانضمام للمسابقة'),form);
@@ -134,7 +136,7 @@ export async function mountLiveArena(ctx,route){
  function tick(){
   if(!alive()||!state)return;
   const sec=seconds();if(clock&&Number.isFinite(sec)){clock.textContent=n(sec);clock.dataset.low=String(sec<=5);}
-  if(state.phase==='active'&&sec<=5&&sec>=0&&lastWarning!==state.question_id+':'+sec){lastWarning=state.question_id+':'+sec;audio.play(sec?'warning':'expired');}
+  if(state.phase==='active'&&sec<=10&&sec>=0&&lastWarning!==state.question_id+':'+sec){lastWarning=state.question_id+':'+sec;audio.play(countdownCue(sec));}
   if(lock)lock.disabled=busy||failed||!chosen||sec<=0;
   const due=Number.isFinite(endTime())?endTime():Date.parse(state.ready_at);
   if(Number.isFinite(due)&&due<=clockNow()){
@@ -159,7 +161,7 @@ export async function mountLiveArena(ctx,route){
    if(key!==questionKey){chosen=null;selectedNumber=null;questionKey=key;}
    const self=own(state);if(self?.locked&&self.answer!=null)chosen=self.answer;
    if(old&&state.phase!==old.phase){
-    const cue={intro:old.phase==='lobby'?'start':'start_match',revealed:play&&self?.is_correct===false?'incorrect':'correct',leaderboard:'victory',completed:'champion',closed:'expired'};
+    const cue={active:old.phase==='paused'?'question':state.tiebreak?'sudden':state.question_index===5?'fifth':'question',intro:old.phase==='lobby'?'start':'start_match',revealed:play&&self?.is_correct===false?'incorrect':'correct',leaderboard:'victory',completed:'champion',closed:'expired'};
     if(cue[state.phase])audio.play(cue[state.phase]);
    }else if(old&&state.phase==='lobby'&&state.participants?.length>old.participants?.length)audio.play('category');
    if(old?.me?.rank&&self?.rank&&self.rank<old.me.rank)audio.play('victory');
@@ -186,7 +188,7 @@ export async function mountLiveArena(ctx,route){
   for(const r of rows){
    const row=node('li','lq-rank');row.dataset.rank=r.rank;
    const position=node('span','lq-mark',n(r.rank));position.setAttribute('aria-label',t('Rank ','المركز ')+n(r.rank));row.append(position);
-   if(r.icon)row.append(node('span','',r.icon));row.append(dirText(r.name),node('strong','',n(r.score)+' '+t('pts','نقطة')));
+   if(!basic&&r.icon)row.append(node('span','',r.icon));row.append(dirText(r.name),node('strong','',n(r.score)+' '+t('pts','نقطة')));
    if(seen.get(r.rank)>1)row.append(badge(t('Shared rank','مركز مشترك')));
    if(r.movement)row.append(badge((r.movement>0?t('Up ','تقدّم '):t('Down ','تراجع '))+n(Math.abs(r.movement))));
    if(r.gap!=null)row.append(badge(t('Gap ','الفارق ')+n(r.gap)));
@@ -216,6 +218,7 @@ export async function mountLiveArena(ctx,route){
  function choose(option,i){
   if(!alive()||busy||failed||own(state)?.locked||!state.can_answer||!own(state)?.eligible||state.phase!=='active'||seconds()<=0)return;
   if(settings().allowChange===false&&chosen&&chosen!==option.id)return;
+  if(chosen!==option.id)audio.play('answering');
   chosen=option.id;selectedNumber=i;notice.textContent='';render();
   if(settings().submission==='instant')void submitAnswer().catch(report);
  }
@@ -299,11 +302,11 @@ export async function mountLiveArena(ctx,route){
   panel.append(node('p','',t('Players ready · ','المشاركون الجاهزون · ')+n(state.participant_count)+' / '+n(s.maximum)),
    node('p','',s.submission==='instant'?t('Instant submission · tap an answer to lock it.','إجابة فورية · اضغط الخيار لتثبيته.'):t('Manual submission · choose an option, then lock it.','تثبيت يدوي · اختر إجابة ثم اضغط تثبيت.')));
   if(play)panel.append(node('p','lq-status',t('You’re in. Wait for the host to start.','تم انضمامك. انتظر بدء المسابقة.')));
-  if(!host){const list=node('ul','lq-list');for(const x of state.participants||[])list.append(node('li','lq-member',node('span','',x.icon),dirText(x.name)));panel.append(list);}
+  if(!host){const list=node('ul','lq-list');for(const x of state.participants||[])list.append(node('li','lq-member',basic?null:node('span','',x.icon),dirText(x.name)));panel.append(list);}
   return panel;
  }
  function participantRow(x){
-  const line=node('li','lq-member',node('span','',x.icon),dirText(x.name));
+  const line=node('li','lq-member',basic?null:node('span','',x.icon),dirText(x.name));
   line.append(badge(x.status==='pending'?t('Approval pending','بانتظار الموافقة'):x.status==='removed'?t('Removed','تمت الإزالة'):x.online?t('Online','متصل'):t('Away','بعيد')));
   if(x.late)line.append(badge(t('Late entry','انضم متأخراً')));
   if(x.status==='removed'||['completed','cancelled'].includes(state.phase))return line;
@@ -388,7 +391,7 @@ export async function mountLiveArena(ctx,route){
   const top=node('header','ar-top',info,tools);
   const main=node('div','lq-sections'),layout=node('div','lq-shell'+(host?' lq-host-layout':''),main);
   const me=own(state);
-  if(play&&me)main.append(node('div','lq-member',node('span','',me.icon),dirText(me.name),me.score!=null?badge(n(me.score)+' '+t('pts','نقطة')):null,me.rank!=null?badge(t('Rank ','المركز ')+n(me.rank)):null));
+  if(play&&me)main.append(node('div','lq-member',basic?null:node('span','',me.icon),dirText(me.name),me.score!=null?badge(n(me.score)+' '+t('pts','نقطة')):null,me.rank!=null?badge(t('Rank ','المركز ')+n(me.rank)):null));
   switch(true){
    case play&&!device:
     if(state.lobby_locked||!['lobby'].includes(state.phase)&&(!settings().lateJoin||['completed','cancelled'].includes(state.phase)))main.append(section(t('Joining closed','الانضمام مغلق'),node('p','',t('Existing players can return on their authorized device.','يمكن للمشاركين العودة باستخدام أجهزتهم المعتمدة.'))));
