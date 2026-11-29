@@ -270,3 +270,52 @@ html[data-design="basic"] .identity-color {border-inline-start:.45rem solid var(
   }
   html[data-design="basic"] body button:not(:disabled):hover {outline:2px solid var(--basic-accent)!important}
 }
+
+/* Shared page edges for the logo, navigation trays and main content. */
+@media screen {
+  body {--shell-width:min(1180px,92%)}
+  body.arena-route {--shell-width:min(1440px,96%)}
+  #masthead,#foot.public-foot {
+    width:var(--shell-width);margin-left:auto;margin-right:auto;padding-left:0;padding-right:0;
+    border:0!important;box-shadow:none;justify-content:stretch;
+  }
+  html[data-design] #masthead::before {content:none}
+  html[data-design] #masthead {box-shadow:none}
+  #foot.public-foot {grid-template-columns:minmax(0,1fr)}
+  #masthead .wordmark {width:100%;max-width:none;padding-inline:0}
+  #masthead .wordmark img {display:block;width:100%;height:auto;max-width:none}
+  #masthead .nav,#foot.public-foot nav {
+    width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+    align-items:stretch;border:0;gap:clamp(2px,.6vw,8px);
+    padding:clamp(3px,.6vw,8px);border-radius:var(--ui-control-radius);
+    background:var(--panel2);
+  }
+  html[data-design="basic"] :is(#masthead .nav,#foot.public-foot nav) {background-color:var(--panel2)!important}
+  #masthead .nav button,#foot.public-foot nav button {
+    width:100%;min-width:0;padding-inline:clamp(2px,.6vw,.75rem);
+    background:var(--panel);align-self:stretch;
+  }
+  #foot .copyright {text-align:center;margin-block-end:.25rem}
+  @media (max-width:40rem) {
+    #masthead,#foot.public-foot {width:auto;margin-left:max(.75rem,env(safe-area-inset-left));margin-right:max(.75rem,env(safe-area-inset-right))}
+  }
+}
+html[data-design="basic"][data-flag="true"] {
+  --flag-action:#005733;--flag-red:#d52840;
+  --flag-surface:#153328;
+}
+html[data-design="basic"][data-flag="true"][data-theme="light"] {
+  --flag-surface:#e0f3e9;--flag-action:#8ee0b6;
+}
+html[data-design="basic"][data-flag="true"] :is(#masthead .nav,#foot.public-foot nav,.hero,.ar-stage,.lq-stage) {
+  background-color:var(--flag-surface)!important;
+}
+html[data-design="basic"][data-flag="true"] :is(.portal,.bank-panel,.lq-section,.ar-panel) {
+  border-inline-start:.28rem solid var(--basic-accent)!important;
+}
+html[data-design="basic"][data-flag="true"] .portal:nth-child(2) {border-inline-start-color:var(--flag-red)!important}
+html[data-design="basic"][data-flag="true"] :is(button.primary,button[data-kind="primary"],button[aria-current="page"],button[aria-pressed="true"]) {
+  background-color:var(--flag-action)!important;color:var(--text)!important;border-color:var(--basic-accent)!important;
+}
+html[data-design="basic"][data-flag="true"] :is(button.primary,button[data-kind="primary"],button[aria-current="page"],button[aria-pressed="true"]) * {color:inherit!important}
+html[data-design="basic"][data-flag="true"] :is(button.danger,button[data-kind="danger"]) {border-inline-start:.3rem solid var(--flag-red)!important}

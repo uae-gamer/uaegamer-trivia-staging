@@ -26,7 +26,7 @@ function applyAppearance(){
  const latin=settings.fontFamily;
  if(latin&&/^[A-Za-z ,'-]{2,80}$/.test(latin))page.style.setProperty('--latin-font',latin+',Tahoma,Arial,sans-serif');
  else page.style.removeProperty('--latin-font');
- const icon=basic?'data:,':http(settings.favicon)||(uae?'./uae-mark.png':'./favicon.svg');
+ const icon=http(settings.favicon)||'data:,';
  const link=document.querySelector('link[rel=icon]');link.removeAttribute('type');link.href=icon;
  document.querySelector('meta[name=theme-color]').content=basic?(theme==='light'?'#ffffff':'#141414'):uae?(theme==='light'?'#f2f6f3':'#101a17'):(theme==='light'?'#f2f3fa':'#0c1022');
 }
@@ -51,7 +51,8 @@ function chrome(route){
  const logoImage=head.querySelector('.wordmark img');
  if(logoImage)logoImage.onerror=()=>{logoImage.nextElementSibling.hidden=false;logoImage.remove();};
  foot.className='public-foot';
- foot.innerHTML='<strong>'+brand+'</strong><nav aria-label="'+t('Footer navigation','روابط التذييل')+'">'+[
+ const year=new Intl.DateTimeFormat(lang==='ar'?'ar-AE':'en-AE',{year:'numeric',calendar:'gregory',timeZone:'Asia/Dubai'}).format(new Date());
+ foot.innerHTML='<small class="copyright">© '+year+' '+brand+' · '+t('All rights reserved.','جميع الحقوق محفوظة.')+'</small><nav aria-label="'+t('Footer navigation','روابط التذييل')+'">'+[
   destination('faq','FAQ','أسئلة شائعة'),destination('contact','Contact','تواصل معنا'),
   destination('terms','Terms','الشروط'),destination('privacy','Privacy','الخصوصية')
  ].join('')+'</nav>';

@@ -68,7 +68,15 @@ export async function mountAdmin(ctx,route){
  }
  if(section==='settings'){
  const p=panel(t('Website configuration','تهيئة الموقع')),grid=el('div',null,'bank-grid'),get={};
- for(const [key,en,ar,type] of settings){const f=field(t(en,ar),Array.isArray(type)?choices(type):type,data[key]??defaults[key]??'');grid.append(f.box);get[key]=f.get;}
+ for(const [key,en,ar,type] of settings){
+  const f=field(t(en,ar),Array.isArray(type)?choices(type):type,data[key]??defaults[key]??'');
+  grid.append(f.box);get[key]=f.get;
+  if(key==='favicon'){
+   const container=el('div',null,'stack');
+   f.box.replaceWith(container);
+   container.append(f.box,button(t('Clear favicon','مسح أيقونة الموقع'),()=>{f.i.value='';f.i.focus();}));
+  }
+ }
  p.append(grid,button(t('Save configuration','حفظ الإعدادات'),async()=>{if(!confirm(t('Apply these settings to the platform?','تطبيق هذه الإعدادات على المنصة؟')))return;const record=Object.fromEntries(Object.entries(get).map(([k,f])=>[k,f()]));await ctx.rpc('trivia_save_appearance_settings',{p_record:record});ctx.onSettingsSaved?.(record);msg(t('Settings saved.','تم حفظ الإعدادات.'));},'primary'));return;
  }
  const p=panel(({users:t('User accounts','حسابات المستخدمين'),sessions:t('Game sessions','جلسات اللعب'),logs:t('Activity log','سجل النشاط')})[section]);
