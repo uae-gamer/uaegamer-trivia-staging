@@ -1,5 +1,5 @@
 const root=document.querySelector('#content'), head=document.querySelector('#masthead'), foot=document.querySelector('#foot');
-const defaults={siteName:'UAEGamer Trivia',defaultLanguage:'en',defaultDuration:60,defaultQuestions:5,minTeams:2,maxTeams:32,registrationOpen:true,allowSpectators:true,privateBanks:true,sound:true,animations:true};
+const defaults={siteName:'UAEGamer',siteNameAr:'يو أي إي جيمر',logoMode:'text',defaultLanguage:'en',defaultDuration:60,defaultQuestions:5,minTeams:2,maxTeams:32,registrationOpen:true,allowSpectators:true,privateBanks:true,sound:true,animations:true};
 let settings={...defaults,...window.triviaSavedAppearance}, lang=localStorage.getItem('trivia:language')||'en', theme=localStorage.getItem('trivia:theme')||'dark', sdk=null,user=null,profile=null,serial=0,controller=null,cleanup=null,activeRoute='',recovery=false;
 const t=(en,ar)=>lang==='ar'?ar:en;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,7 +20,7 @@ function applyAppearance(){
  const scale=Math.max(70,Math.min(150,Number(settings.fontScale)||100));
  page.style.fontSize=scale+'%';page.style.setProperty('--font-scale',String(scale/100));
  page.dataset.flag=String(basic && settings.basicFlag===true);
- try{localStorage.setItem('trivia:appearance:'+location.pathname,JSON.stringify({design:page.dataset.design,theme,basicFlag:settings.basicFlag===true,primaryColor:settings.primaryColor,fontScale:scale}));}catch{}
+ try{localStorage.setItem('trivia:appearance:'+location.pathname,JSON.stringify({siteName:settings.siteName,siteNameAr:settings.siteNameAr,lang,design:page.dataset.design,theme,basicFlag:settings.basicFlag===true,primaryColor:settings.primaryColor,fontScale:scale}));}catch{}
  page.style.removeProperty('--primary');
  if(!uae&&/^#[\da-f]{6}$/i.test(settings.primaryColor||''))page.style.setProperty('--primary',settings.primaryColor);
  const latin=settings.fontFamily;
@@ -33,30 +33,23 @@ function applyAppearance(){
 function chrome(route){
  applyAppearance();
  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=theme;
- document.title=settings.siteName||defaults.siteName;
+ document.title=t(settings.siteName||defaults.siteName,settings.siteNameAr||defaults.siteNameAr);
  document.querySelector('.skip').textContent=t('Skip to content','الانتقال إلى المحتوى');
  const description=settings[lang==='ar'?'descriptionAr':'description'];if(description)document.querySelector('meta[name=description]').content=description;
  document.documentElement.classList.toggle('motion-off',settings.animations===false);
- const brand=esc(settings.siteName||defaults.siteName);
- const logo=http(settings.logo)||(settings.design==='classic'?'./favicon.svg':'./uae-mark.png');
+ const brand=esc(document.title);
+ const logo=settings.logoMode==='image'?http(settings.logo):'';
  const destination=(path,en,ar)=>{
   const selected=route===path;
   return btn(en,ar,'data-go="'+path+'"'+(selected?' aria-current="page"':''),selected?'current':'');
  };
- const mainNav=[
-  destination('','Home','الرئيسية'),destination('join','Join','انضمام'),destination('watch','Watch','مشاهدة'),
-  destination('how','How to play','طريقة اللعب')
- ];
- if(user)mainNav.push(destination('dashboard','My games','ألعابي'));
- if(profile?.role==='admin')mainNav.push(destination('admin','Administration','الإدارة'));
- const utilities=[
-  btn(lang==='en'?'العربية':'English',lang==='ar'?'English':'العربية','data-action="lang"','quiet'),
-  btn(theme==='dark'?'Light':'Dark',theme==='dark'?'فاتح':'داكن','data-action="theme" aria-label="'+t('Switch color theme','تغيير المظهر')+'"'),
-  user?destination('profile','Profile','حسابي'):destination('login','Log in','دخول')
- ];
- head.innerHTML='<button class="wordmark" data-go="" aria-label="'+brand+'">'+(settings.design==='basic'?'':'<img alt="" src="'+esc(logo)+'">')+'<span>'+brand+'</span></button>'+
-  '<nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+mainNav.join('')+'</nav>'+
-  '<div class="tools">'+utilities.join('')+'</div>';
+ const mainNav=[destination('','Home','الرئيسية'),destination('dashboard','My games','ألعابي'),destination('profile','Profile','الملف الشخصي')];
+ if(profile?.role==='admin')mainNav.push(destination('admin','Admin Portal','بوابة الإدارة'));
+ mainNav.push(destination('settings','Settings','الإعدادات'));
+ head.innerHTML='<button class="wordmark" data-go="" aria-label="'+brand+'">'+(logo?'<img alt="" width="3733" height="433" src="'+esc(logo)+'">':'')+
+  '<span'+(logo?' hidden':'')+'>'+brand+'</span></button><nav class="nav" aria-label="'+t('Main navigation','القائمة الرئيسية')+'">'+mainNav.join('')+'</nav>';
+ const logoImage=head.querySelector('.wordmark img');
+ if(logoImage)logoImage.onerror=()=>{logoImage.nextElementSibling.hidden=false;logoImage.remove();};
  foot.className='public-foot';
  foot.innerHTML='<strong>'+brand+'</strong><nav aria-label="'+t('Footer navigation','روابط التذييل')+'">'+[
   destination('faq','FAQ','أسئلة شائعة'),destination('contact','Contact','تواصل معنا'),
@@ -68,10 +61,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-
  if(b.hasAttribute('data-go')){go(b.dataset.go);return;}
  if(b.dataset.action==='social'){const url=http(b.dataset.url);if(url)window.open(url,'_blank','noopener,noreferrer');}
  if(b.dataset.action==='contact'){const email=String(settings.contactEmail||'').trim();if(/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email))location.href='mailto:'+email;}
- if(b.dataset.action==='theme'){theme=theme==='dark'?'light':'dark';localStorage.setItem('trivia:theme',theme);chrome(activeRoute);}
- if(b.dataset.action==='lang'){lang=lang==='en'?'ar':'en';localStorage.setItem('trivia:language',lang);render();}
+ if(b.dataset.action==='theme'||b.dataset.action==='lang'){
+  if(b.dataset.action==='theme'){theme=b.dataset.value;localStorage.setItem('trivia:theme',theme);}
+  else {lang=b.dataset.value;localStorage.setItem('trivia:language',lang);}
+  render();root.querySelector('[data-action="'+b.dataset.action+'"][data-value="'+b.dataset.value+'"]')?.focus();
+ }
 });
 document.querySelector('.skip').onclick=e=>{e.preventDefault();root.focus();};
+function preferencesPage(){
+ const group=(label,action,current,items)=>'<fieldset class="choice-set"><legend>'+label+'</legend><div class="actions">'+items.map(([value,name])=>
+  btn(name,name,'data-action="'+action+'" data-value="'+value+'" aria-pressed="'+String(current===value)+'"')).join('')+'</div></fieldset>';
+ root.innerHTML='<section class="narrow">'+title('Settings','الإعدادات')+'<div class="panel stack">'+
+  group(t('Language','اللغة'),'lang',lang,[['en','English'],['ar','العربية']])+
+  group(t('Appearance','المظهر'),'theme',theme,[['light',t('Light','فاتح')],['dark',t('Dark','داكن')]])+'</div></section>';
+}
 function home(){
  const portals=[['✦','Host a game','استضف لعبة','Choose a game mode, set the rules and invite your players.','اختر نمط اللعبة وحدّد القواعد وادعُ المشاركين.','create','Create game','إنشاء لعبة'],['⚑','Join a game','انضم إلى اللعبة','Enter a session code or open your private team invitation.','أدخل رمز الجلسة أو افتح دعوة فريقك الخاصة.','join','Join game','الانضمام للعبة'],['▣','Watch the action','شاهد المنافسة','Open the live scoreboard on a phone, TV or projector.','اعرض النتائج المباشرة على الهاتف أو التلفاز أو جهاز العرض.','watch','Watch game','مشاهدة لعبة']];
  const customTitle=settings[lang==='ar'?'homeTitleAr':'homeTitleEn'],customIntro=settings[lang==='ar'?'homeTextAr':'homeTextEn'];
@@ -220,8 +223,8 @@ async function render(){
  const route=recovery?'reset':location.hash.replace(/^#\/?/,'').replace(/\/$/,'');activeRoute=route;chrome(route);root.replaceChildren();
  const ctx={root,lang,t,rpc,sdk,user,profile,go,signal:controller.signal,settings,liveConfig:settings.liveQuiz||{},phaseName,onModeSettingsSaved(value){settings.liveQuiz=value;chrome(activeRoute);},onSettingsSaved(record){Object.assign(settings,record);chrome(activeRoute);}};
  try{
- if(settings.maintenance&&profile?.role!=='admin'&&!['login','profile','recover','reset'].includes(route)){root.innerHTML=title('Maintenance in progress','صيانة الموقع')+'<p>'+esc(settings.maintenanceMessage||t('Please check back after maintenance.','يرجى العودة بعد انتهاء الصيانة.'))+'</p>'+nav('login','Manager login','دخول المدير');return;}
- if(route==='')home();else if(['how','faq','terms','privacy','contact'].includes(route))info(route);
+ if(settings.maintenance&&profile?.role!=='admin'&&!['login','profile','recover','reset','settings'].includes(route)){root.innerHTML=title('Maintenance in progress','صيانة الموقع')+'<p>'+esc(settings.maintenanceMessage||t('Please check back after maintenance.','يرجى العودة بعد انتهاء الصيانة.'))+'</p>'+nav('login','Manager login','دخول المدير');return;}
+ if(route==='settings')preferencesPage();else if(route==='')home();else if(['how','faq','terms','privacy','contact'].includes(route))info(route);
  else if(['register','login','recover','reset'].includes(route))auth(route);else if(route==='profile')myProfile();
  else if(route==='watch'||route==='join')locate(route);else if(route==='dashboard')await dashboard(id);
  else if(route==='create'){if(requireUser(route))chooseMode();}

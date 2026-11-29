@@ -252,3 +252,21 @@ html[data-design="basic"] .identity-color {border-inline-start:.45rem solid var(
     #masthead,#foot {padding-left:max(.75rem,env(safe-area-inset-left));padding-right:max(.75rem,env(safe-area-inset-right))}
   }
 }
+
+@media screen {
+  #masthead {
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "navigation";
+    justify-items:center;row-gap:.5rem;padding-block:clamp(.75rem,2vw,1.375rem) .5rem;
+    padding-top:max(env(safe-area-inset-top),clamp(.75rem,2vw,1.375rem));
+  }
+  #masthead .wordmark {justify-self:center;justify-content:center;text-align:center;padding:0 .5rem}
+  #masthead .wordmark span {font-size:clamp(1.4rem,3vw,2.25rem);line-height:1.35}
+  #masthead .wordmark img {display:block;width:min(30rem,80vw);height:auto;max-width:100%;border-radius:0;object-fit:contain}
+  #masthead .nav {width:100%;order:initial;border-top:1px solid var(--line);padding-top:.4rem}
+}
+@media (hover:hover) and (pointer:fine) {
+  html body button:not(:disabled):hover {
+    outline:2px solid var(--accent,currentColor);outline-offset:1px;filter:brightness(1.12);
+  }
+  html[data-design="basic"] body button:not(:disabled):hover {outline:2px solid var(--basic-accent)!important}
+}

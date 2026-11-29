@@ -3,6 +3,8 @@
   const root = document.documentElement;
   try {
     const saved = JSON.parse(localStorage.getItem('trivia:appearance:' + location.pathname) || 'null');
+    const language=localStorage.getItem('trivia:language')||saved?.lang;
+    document.title=language==='ar'?(saved?.siteNameAr||'يو أي إي جيمر'):(saved?.siteName||'UAEGamer');
     if (!saved || !['basic','uae','classic'].includes(saved.design)) return;
     root.dataset.design = saved.design;
     root.dataset.theme = saved.theme === 'light' ? 'light' : 'dark';
