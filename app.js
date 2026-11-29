@@ -1,6 +1,6 @@
 const root=document.querySelector('#content'), head=document.querySelector('#masthead'), foot=document.querySelector('#foot');
 const defaults={siteName:'UAEGamer Trivia',defaultLanguage:'en',defaultDuration:60,defaultQuestions:5,minTeams:2,maxTeams:32,registrationOpen:true,allowSpectators:true,privateBanks:true,sound:true,animations:true};
-let settings={...defaults}, lang=localStorage.getItem('trivia:language')||'en', theme=localStorage.getItem('trivia:theme')||'dark', sdk=null,user=null,profile=null,serial=0,controller=null,cleanup=null,activeRoute='',recovery=false;
+let settings={...defaults,...window.triviaSavedAppearance}, lang=localStorage.getItem('trivia:language')||'en', theme=localStorage.getItem('trivia:theme')||'dark', sdk=null,user=null,profile=null,serial=0,controller=null,cleanup=null,activeRoute='',recovery=false;
 const t=(en,ar)=>lang==='ar'?ar:en;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(en,ar,attrs='',cl='')=>'<button type="button" class="'+cl+'" '+attrs+'>'+esc(t(en,ar))+'</button>';
@@ -19,6 +19,8 @@ function applyAppearance(){
  page.dataset.design=basic?'basic':uae?'uae':'classic';
  const scale=Math.max(70,Math.min(150,Number(settings.fontScale)||100));
  page.style.fontSize=scale+'%';page.style.setProperty('--font-scale',String(scale/100));
+ page.dataset.flag=String(basic && settings.basicFlag===true);
+ try{localStorage.setItem('trivia:appearance:'+location.pathname,JSON.stringify({design:page.dataset.design,theme,basicFlag:settings.basicFlag===true,primaryColor:settings.primaryColor,fontScale:scale}));}catch{}
  page.style.removeProperty('--primary');
  if(!uae&&/^#[\da-f]{6}$/i.test(settings.primaryColor||''))page.style.setProperty('--primary',settings.primaryColor);
  const latin=settings.fontFamily;
@@ -190,7 +192,9 @@ function info(route){
  const [en,ar,rows]=data[route];const key=route+(lang==='ar'?'Ar':'En');const override=['terms','privacy'].includes(route)?settings[key]:null;
  root.innerHTML='<section class="wide">'+title(en,ar)+'<div class="panel prose">'+(override?'<p style="white-space:pre-wrap">'+esc(override)+'</p>':rows.map(([e,a,d,b])=>route==='faq'?'<details><summary>'+t(e,a)+'</summary><p>'+t(d,b)+'</p></details>':'<section class="stack"><h2>'+t(e,a)+'</h2><p>'+t(d,b)+'</p></section>').join(''))+(route==='contact'?'<p>'+t('For tournament access, contact your event manager. For account or platform enquiries, use the operator’s contact address.','للوصول إلى البطولة، تواصل مع مدير الفعالية. وللاستفسارات المتعلقة بالحساب أو المنصة، استخدم عنوان مشغّل الموقع.')+'</p><p>'+esc(settings.contactEmail||t('The operator has not listed a contact address.','لم يُضف مشغّل الموقع عنواناً للتواصل.'))+'</p>'+contactButtons:'')+(route==='how'?'<div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('join','Join game','الانضمام للعبة')+'</div>':'')+'</div></section>';
 }
+let appearanceReady=false;
 async function render(){
+ if(!appearanceReady)return;
  const id=++serial;controller?.abort();controller=new AbortController();if(typeof cleanup==='function')cleanup();cleanup=null;
  const route=recovery?'reset':location.hash.replace(/^#\/?/,'').replace(/\/$/,'');activeRoute=route;chrome(route);root.replaceChildren();
  const ctx={root,lang,t,rpc,sdk,user,profile,go,signal:controller.signal,settings,liveConfig:settings.liveQuiz||{},phaseName,onModeSettingsSaved(value){settings.liveQuiz=value;chrome(activeRoute);},onSettingsSaved(record){Object.assign(settings,record);chrome(activeRoute);}};
@@ -222,6 +226,6 @@ async function boot(){
  if(!localStorage.getItem('trivia:language'))lang=settings.defaultLanguage==='ar'?'ar':'en';
  if(!localStorage.getItem('trivia:theme'))theme=settings.theme==='light'||settings.theme==='system'&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
  if(settings.description)document.querySelector('meta[name=description]').content=settings.description;
- await render();
+ appearanceReady=true;await render();
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0);});boot().catch(e=>{root.textContent=err(e);});

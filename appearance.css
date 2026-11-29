@@ -151,10 +151,30 @@ html[data-design="basic"] :is(input[type="checkbox"],input[type="radio"]) {min-h
 html[data-design="basic"] :is(.primary,[data-kind="primary"],[aria-pressed="true"],.current,[data-correct="true"],[data-result="correct"]) {
   border:2px solid var(--primary)!important;background-color:var(--panel2)!important;font-weight:750;
 }
-html[data-design="basic"] :is([aria-pressed="true"],.current) {text-decoration:underline}
+
 html[data-design="basic"] .hero {display:block;min-height:auto;padding:clamp(1rem,3vw,2rem);border-radius:var(--radius)}
 html[data-design="basic"] .hero-copy {max-width:64ch;padding:0}
 html[data-design="basic"] .hero h1 {font-size:clamp(1.8rem,calc(4vw * var(--font-scale,1)),3rem)}
 html[data-design="basic"] #masthead {min-height:0;padding-block:.4rem}
-html[data-design="basic"] :is(input[type="color"],progress) {filter:grayscale(1)}
+html[data-design="basic"] progress {filter:grayscale(1)}
 html[data-design="basic"] :is(.ar-modal,dialog) {background-color:var(--page)!important}
+
+html :where(*, *::before, *::after) {text-decoration-line:none!important}
+html[data-design="pending"] body {background:#222;color:#fff}
+html[data-design="basic"] {--basic-accent:var(--primary);--basic-secondary:var(--basic-accent)}
+html[data-design="basic"][data-flag="true"] {--basic-accent:#53ca91;--basic-secondary:#ed5363}
+html[data-design="basic"][data-flag="true"][data-theme="light"] {--basic-accent:#087548;--basic-secondary:#bb253c}
+html[data-design="basic"] #masthead {border-block-start:3px solid var(--basic-accent)!important}
+html[data-design="basic"] :is(.hero,.lq-stage,.ar-stage) {border-inline-start:5px solid var(--basic-secondary)!important;background-color:var(--panel)!important}
+html[data-design="basic"] .portal {border-block-start:3px solid var(--basic-accent)!important}
+html[data-design="basic"] :is(.primary,[data-kind="primary"],[aria-pressed="true"],.current,[data-correct="true"]) {
+  border-color:var(--basic-accent)!important;background-color:var(--text)!important;color:var(--page)!important;
+}
+html[data-design="basic"] :is(.primary,[data-kind="primary"],[aria-pressed="true"],.current,[data-correct="true"]) :where(*) {color:inherit!important}
+html[data-design="basic"] button:not(:disabled):hover {outline:1px solid var(--basic-accent)!important;outline-offset:1px}
+html[data-design="basic"] button:focus-visible {outline:3px solid var(--text)!important;outline-offset:3px}
+html[data-design="basic"] input[type="color"] {filter:none!important}
+html[data-design="basic"] input[type="color"]::-webkit-color-swatch {border:1px solid var(--line)}
+html[data-design="basic"] .ar-score {border-inline-start:.45rem solid var(--team-color)!important}
+.identity-color {border-inline-start:.45rem solid var(--identity-color)}
+html[data-design="basic"] .identity-color {border-inline-start:.45rem solid var(--identity-color)!important}

@@ -49,8 +49,8 @@ export async function mountArena(ctx, route) {
   announce.setAttribute('role','status');announce.setAttribute('aria-live','polite');
   frame.append(content,announce,info,overlays);
   const scope = new AbortController();
-  const audio = soundboard();
   let state, pending = false, channel, poll = 0, ticker = 0, closed = false, loading = false, repeat = false;
+  const audio = soundboard({defaultOn:ctx.settings?.autoEffects!==false,allowed:()=>ctx.settings?.sound!==false && state?.settings?.sound!==false,signal:scope.signal});
   let lastOK = 0, subscribed = false, failed = false, lastSeen = 0, serverAt = 0, sampledAt = 0;
   let choice = null, choiceKey = '', clockEl, lockEl, revealEl, netEl, seenSeconds;
   let refreshDue = 0, currentDialog;
@@ -674,7 +674,7 @@ export async function mountArena(ctx, route) {
         music.setAttribute('aria-pressed',String(audio.music));
       }
       form.append(effects,music);
-      if(state.settings?.sound===false)effects.disabled=true;
+      if(ctx.settings?.sound===false||state.settings?.sound===false)effects.disabled=true;
       const volume=field(form,t('Volume','مستوى الصوت'),'range',String(audio.volume),{min:'0',max:'1',step:'0.05'});
       volume.oninput=()=>{audio.volume=volume.value;};form.append(status);update();
     });

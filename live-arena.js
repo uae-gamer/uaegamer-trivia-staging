@@ -1,5 +1,5 @@
 import {countdownCue} from './arena-tools.js';
-import {node,button,qrCanvas,soundboard} from './arena-tools.js';
+import {node,button,qrCanvas,soundboard,safeColor} from './arena-tools.js';
 import {resolveQuestionMedia} from './question-media.mjs';
 
 const phases={
@@ -18,6 +18,9 @@ function write(key,value){if(value)memory.set(key,value);else memory.delete(key)
 function style(){if(!document.querySelector('link[data-live-arena]')){const css=node('link');css.rel='stylesheet';css.href=new URL('./live-arena.css',import.meta.url).href;css.dataset.liveArena='';document.head.append(css);}}
 function bilingual(item,key){if(!item)return '';if(typeof item==='string')return item;return item[key]||((item[key==='ar'?'en':'ar'])?((key==='ar'?'[English] ':'[العربية] ')+item[key==='ar'?'en':'ar']):'');}
 function dirText(text,tag='bdi',cls=''){const el=node(tag,cls,text||'');el.dir='auto';return el;}
+function withColor(row,person){
+ row.classList.add('identity-color');row.style.setProperty('--identity-color',safeColor(person.color));return row;
+}
 function linkTo(route){const url=new URL(location.href);url.search='';url.hash='/'+route;return url.href;}
 
 export async function mountLiveArena(ctx,route){
@@ -51,9 +54,9 @@ export async function mountLiveArena(ctx,route){
  let chosen=null,questionKey='',clock=null,lock=null,selectedNumber=null,modal=null,lastWarning='';
  let joinDraft={name:'',avatar:'',color:'#187c62'};
  const own=state=>state?.me;
- const audio=soundboard();
- audio.volume=Number(read('trivia:live:volume')??0.22);
  const scope=new AbortController();
+ const audio=soundboard({defaultOn:ctx.settings?.autoEffects!==false,allowed:()=>ctx.settings?.sound!==false && settings().sound!==false,signal:scope.signal});
+ audio.volume=Number(read('trivia:live:volume')??0.22);
  const alive=()=>!closed&&!ctx.signal?.aborted&&area.isConnected;
  function stop(){if(closed)return;closed=true;scope.abort();clearInterval(timer);clearTimeout(poll);clearTimeout(debounce);audio.stop();if(channel)void sdk.removeChannel(channel);if(modal?.open)modal.close();}
  ctx.signal?.addEventListener('abort',stop,{once:true});
@@ -186,7 +189,7 @@ export async function mountLiveArena(ctx,route){
   const list=node('ol','lq-list'),seen=new Map();
   for(const r of rows)seen.set(r.rank,(seen.get(r.rank)||0)+1);
   for(const r of rows){
-   const row=node('li','lq-rank');row.dataset.rank=r.rank;
+   const row=withColor(node('li','lq-rank'),r);row.dataset.rank=r.rank;
    const position=node('span','lq-mark',n(r.rank));position.setAttribute('aria-label',t('Rank ','المركز ')+n(r.rank));row.append(position);
    if(!basic&&r.icon)row.append(node('span','',r.icon));row.append(dirText(r.name),node('strong','',n(r.score)+' '+t('pts','نقطة')));
    if(seen.get(r.rank)>1)row.append(badge(t('Shared rank','مركز مشترك')));
@@ -302,11 +305,11 @@ export async function mountLiveArena(ctx,route){
   panel.append(node('p','',t('Players ready · ','المشاركون الجاهزون · ')+n(state.participant_count)+' / '+n(s.maximum)),
    node('p','',s.submission==='instant'?t('Instant submission · tap an answer to lock it.','إجابة فورية · اضغط الخيار لتثبيته.'):t('Manual submission · choose an option, then lock it.','تثبيت يدوي · اختر إجابة ثم اضغط تثبيت.')));
   if(play)panel.append(node('p','lq-status',t('You’re in. Wait for the host to start.','تم انضمامك. انتظر بدء المسابقة.')));
-  if(!host){const list=node('ul','lq-list');for(const x of state.participants||[])list.append(node('li','lq-member',basic?null:node('span','',x.icon),dirText(x.name)));panel.append(list);}
+  if(!host){const list=node('ul','lq-list');for(const x of state.participants||[])list.append(withColor(node('li','lq-member',basic?null:node('span','',x.icon),dirText(x.name)),x));panel.append(list);}
   return panel;
  }
  function participantRow(x){
-  const line=node('li','lq-member',basic?null:node('span','',x.icon),dirText(x.name));
+  const line=withColor(node('li','lq-member',basic?null:node('span','',x.icon),dirText(x.name)),x);
   line.append(badge(x.status==='pending'?t('Approval pending','بانتظار الموافقة'):x.status==='removed'?t('Removed','تمت الإزالة'):x.online?t('Online','متصل'):t('Away','بعيد')));
   if(x.late)line.append(badge(t('Late entry','انضم متأخراً')));
   if(x.status==='removed'||['completed','cancelled'].includes(state.phase))return line;
@@ -391,7 +394,7 @@ export async function mountLiveArena(ctx,route){
   const top=node('header','ar-top',info,tools);
   const main=node('div','lq-sections'),layout=node('div','lq-shell'+(host?' lq-host-layout':''),main);
   const me=own(state);
-  if(play&&me)main.append(node('div','lq-member',basic?null:node('span','',me.icon),dirText(me.name),me.score!=null?badge(n(me.score)+' '+t('pts','نقطة')):null,me.rank!=null?badge(t('Rank ','المركز ')+n(me.rank)):null));
+  if(play&&me)main.append(withColor(node('div','lq-member',basic?null:node('span','',me.icon),dirText(me.name),me.score!=null?badge(n(me.score)+' '+t('pts','نقطة')):null,me.rank!=null?badge(t('Rank ','المركز ')+n(me.rank)):null),me));
   switch(true){
    case play&&!device:
     if(state.lobby_locked||!['lobby'].includes(state.phase)&&(!settings().lateJoin||['completed','cancelled'].includes(state.phase)))main.append(section(t('Joining closed','الانضمام مغلق'),node('p','',t('Existing players can return on their authorized device.','يمكن للمشاركين العودة باستخدام أجهزتهم المعتمدة.'))));

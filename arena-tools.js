@@ -70,8 +70,13 @@ const sounds = {
   expired:[294,220], victory:[392,494,587,784], champion:[392,523,659,784,1046]
 };
 
-export function soundboard() {
+export function soundboard({defaultOn=false, allowed=()=>true, signal}={}) {
   let ctx, loop = 0, volume = .22, effects = false;
+  let stopped=false;
+  try {effects=defaultOn && localStorage.getItem('trivia:effects-muted')!=='yes';} catch {effects=defaultOn;}
+  function activate() {
+    if (effects && allowed() && !stopped && ctx?.state!=='running') void board.unlock();
+  }
   function tone(frequency, start, duration, gain) {
     if (!volume || !ctx || ctx.state !== 'running') return;
     const wave = ctx.createOscillator(), level = ctx.createGain();
@@ -85,20 +90,24 @@ export function soundboard() {
     wave.stop(start+duration+.01);
     wave.onended = () => { wave.disconnect(); level.disconnect(); };
   }
-  return {
+  const board = {
     get effects() {return effects;},
     get music() {return Boolean(loop);},
     get volume() {return volume;},
     set volume(v) {volume = Math.max(0,Math.min(1,Number(v)||0));},
     async unlock() {
       try {
+        if(stopped)return false;
         ctx ??= new (window.AudioContext || window.webkitAudioContext)();
         await ctx.resume(); return ctx.state === 'running';
       } catch { return false; }
     },
-    enable(v) {effects = Boolean(v);},
+    enable(v) {
+      effects = Boolean(v);
+      try {if(effects)localStorage.removeItem('trivia:effects-muted');else localStorage.setItem('trivia:effects-muted','yes');} catch {}
+    },
     play(key) {
-      if (!effects || !volume || !ctx || !sounds[key]) return;
+      if (!allowed() || !effects || !volume || !ctx || !sounds[key]) return;
       for (const [i,pitch] of sounds[key].entries()) tone(pitch,ctx.currentTime+.02+i*.12,.16,.42);
     },
     background(on) {
@@ -108,8 +117,13 @@ export function soundboard() {
       let beat = 0;
       loop = setInterval(() => tone(pattern[beat++ % pattern.length],ctx.currentTime+.02,.36,.12),420);
     },
-    stop() {clearInterval(loop); if(ctx) void ctx.close().catch(()=>{});}
+    stop() {stopped=true;clearInterval(loop); if(ctx) void ctx.close().catch(()=>{});}
   };
+  if(signal){
+    for(const event of ['click','keydown','pointerup'])document.addEventListener(event,activate,{capture:true,signal});
+    if(navigator.userActivation?.isActive)activate();
+  }
+  return board;
 }
 
 export function countdownCue(seconds) {
