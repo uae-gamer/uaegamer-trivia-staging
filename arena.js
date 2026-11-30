@@ -73,7 +73,8 @@ export async function mountArena(ctx, route) {
     return item[key] || (item[key==='ar'?'en':'ar'] ? (key==='ar'?'[English] ':'[العربية] ')+item[key==='ar'?'en':'ar'] : '');
   };
   const heading = (label, ...rest) => node('section','ar-panel',node('h2','',label),...rest);
-  const badge = label => node('span','ar-badge',label);
+  const badge = (...labels) => node('span','ar-badge',...labels);
+  const icon = value => ctx.settings?.design!=='basic' && value ? node('span','quiz-icon',value+' ') : null;
   const actionButton = (label,fn,kind) => button(label,()=>Promise.resolve().then(fn).catch(report),kind);
   const gameURL = path => {
     const url = new URL(location.href);
@@ -353,7 +354,7 @@ export async function mountArena(ctx, route) {
       for(const c of state.categories||[]){
         const label=ar ? c.category_ar || c.name : c.name;
         const el=node(canPlay&&c.count>0?'button':'div','ar-category',
-          node('strong','',(ctx.settings?.design!=='basic'&&c.icon?c.icon+' ':'')+label),node('small','',number(c.count)+' '+t('available','متاح')));
+          node('strong','',icon(c.icon),label),node('small','',number(c.count)+' '+t('available','متاح')));
         el.style.setProperty('--team-color',safeColor(c.color));
         if(el.tagName==='BUTTON'){el.type='button';el.onclick=()=>command('category',{category:c.name}).catch(report);}
         else el.setAttribute('aria-disabled','true');
@@ -447,7 +448,7 @@ export async function mountArena(ctx, route) {
         choosePanel(stage,canPlay);
       }
       if(p==='lobby')stage.append(node('p','ar-sub',t('Teams can join now. The manager will start the tournament.','يمكن للفرق الانضمام الآن. سيبدأ المدير البطولة.')),
-        node('div','ar-tools',...(state.teams||[]).map(x=>badge((ctx.settings?.design!=='basic'&&x.icon?x.icon+' ':'')+x.name))));
+        node('div','ar-tools',...(state.teams||[]).map(x=>badge(icon(x.icon),x.name))));
       if(p==='match_ready')stage.append(node('p','ar-sub',t('The next match starts when the manager is ready.','تبدأ المباراة التالية عندما يكون المدير جاهزاً.')));
       if(p==='exhausted')stage.append(node('p','ar-banner',t('The bank has run out of eligible questions. The manager can add eligible questions and retry.','نفدت الأسئلة المؤهلة. يمكن للمدير إضافة أسئلة ملائمة ثم إعادة المحاولة.')));
     }

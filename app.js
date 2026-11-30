@@ -15,13 +15,15 @@ const err=e=>{const s=String(e?.message||e||'');const patterns=[[/Invalid login 
 async function rpc(name,args={}){if(!sdk)throw Error(t('Connect a staging Supabase project to use this feature.','يلزم ربط مشروع Supabase تجريبي لاستخدام هذه الميزة.'));const {data,error}=await sdk.rpc(name,args);if(error)throw error;return data;}
 function applyAppearance(){
  const page=document.documentElement;
- const basic=settings.design==='basic', uae=!basic&&settings.design!=='classic';
+ const emoji=['quiz-color','quiz-mono'].includes(settings.design);
+ page.dataset.emoji=emoji?settings.design:'';
+ const basic=emoji||settings.design==='basic', uae=!basic&&settings.design!=='classic';
  page.dataset.logoSize=['small','medium'].includes(settings.logoSize)?settings.logoSize:'large';
  page.dataset.design=basic?'basic':uae?'uae':'classic';
  const scale=Math.max(70,Math.min(150,Number(settings.fontScale)||100));
  page.style.fontSize=scale+'%';page.style.setProperty('--font-scale',String(scale/100));
- page.dataset.flag=String(basic && settings.basicFlag===true);
- try{localStorage.setItem('trivia:appearance:'+location.pathname,JSON.stringify({siteName:settings.siteName,siteNameAr:settings.siteNameAr,lang,design:page.dataset.design,theme,basicFlag:settings.basicFlag===true,primaryColor:settings.primaryColor,fontScale:scale}));}catch{}
+ page.dataset.flag=String(!emoji && basic && settings.basicFlag===true);
+ try{localStorage.setItem('trivia:appearance:'+location.pathname,JSON.stringify({siteName:settings.siteName,siteNameAr:settings.siteNameAr,lang,design:emoji?settings.design:page.dataset.design,theme,basicFlag:settings.basicFlag===true,primaryColor:settings.primaryColor,fontScale:scale}));}catch{}
  page.style.removeProperty('--primary');
  if(!uae&&/^#[\da-f]{6}$/i.test(settings.primaryColor||''))page.style.setProperty('--primary',settings.primaryColor);
  const latin=settings.fontFamily;
@@ -29,7 +31,7 @@ function applyAppearance(){
  else page.style.removeProperty('--latin-font');
  const icon=http(settings.favicon)||'data:,';
  const link=document.querySelector('link[rel=icon]');link.removeAttribute('type');link.href=icon;
- document.querySelector('meta[name=theme-color]').content=basic?(theme==='light'?'#efeeeb':'#141414'):uae?(theme==='light'?'#f2f6f3':'#101a17'):(theme==='light'?'#f2f3fa':'#0c1022');
+ document.querySelector('meta[name=theme-color]').content=emoji?getComputedStyle(page).getPropertyValue(theme==='light'?'--quiz-light':'--quiz-dark').trim():basic?(theme==='light'?'#efeeeb':'#141414'):uae?(theme==='light'?'#f2f6f3':'#101a17'):(theme==='light'?'#f2f3fa':'#0c1022');
 }
 function chrome(route){
  applyAppearance();
@@ -81,7 +83,7 @@ function preferencesPage(){
 function home(){
  const portals=[['✦','Host a game','استضف لعبة','Choose a game mode, set the rules and invite your players.','اختر نمط اللعبة وحدّد القواعد وادعُ المشاركين.','create','Create game','إنشاء لعبة'],['⚑','Join a game','انضم إلى اللعبة','Enter a session code or open your private team invitation.','أدخل رمز الجلسة أو افتح دعوة فريقك الخاصة.','join','Join game','الانضمام للعبة'],['▣','Watch the action','شاهد المنافسة','Open the live scoreboard on a phone, TV or projector.','اعرض النتائج المباشرة على الهاتف أو التلفاز أو جهاز العرض.','watch','Watch game','مشاهدة لعبة']];
  const customTitle=settings[lang==='ar'?'homeTitleAr':'homeTitleEn'],customIntro=settings[lang==='ar'?'homeTextAr':'homeTextEn'];
- root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t("Who’s the trivia champion in your group?","من بطل المعلومات في جمعتكم؟"))+'</h1><p>'+esc(customIntro||t("Gather your family, friends or classmates for a live quiz in English or Arabic. Go head-to-head in Teams Tournament, or race for points in Individual Fast. Join on your phone and follow the action on the big screen.","اجمع عائلتك أو أصدقاءك أو زملاءك في مسابقة مباشرة بالعربية أو الإنجليزية. تنافسوا فريقاً ضد فريق في «بطولة جماعية»، أو تسابقوا على النقاط في «فردية سريعة». انضموا من هواتفكم وتابعوا المنافسة على الشاشة الكبيرة."))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div>'+(settings.design==='basic'?'':'<div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div>')+'</section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+icon+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
+ root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t("Who’s the trivia champion in your group?","من بطل المعلومات في جمعتكم؟"))+'</h1><p>'+esc(customIntro||t("Gather your family, friends or classmates for a live quiz in English or Arabic. Go head-to-head in Teams Tournament, or race for points in Individual Fast. Join on your phone and follow the action on the big screen.","اجمع عائلتك أو أصدقاءك أو زملاءك في مسابقة مباشرة بالعربية أو الإنجليزية. تنافسوا فريقاً ضد فريق في «بطولة جماعية»، أو تسابقوا على النقاط في «فردية سريعة». انضموا من هواتفكم وتابعوا المنافسة على الشاشة الكبيرة."))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div>'+(document.documentElement.dataset.design==='basic'?'':'<div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div>')+'</section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+(document.documentElement.dataset.emoji?{create:'🎙️',join:'🎮',watch:'📺'}[r]:icon)+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
 }
 function formPage(en,ar,content,desc='',ad=''){root.innerHTML='<section class="narrow">'+title(en,ar,desc,ad)+'<form class="panel stack">'+content+status+'</form></section>';return root.querySelector('form');}
 function submit(f,fn){f.onsubmit=async e=>{e.preventDefault();if(f.dataset.busy)return;f.dataset.busy='1';const b=f.querySelector('[type=submit]');if(b)b.disabled=true;msg(f,'');try{await fn(new FormData(f));}catch(error){msg(f,err(error));}finally{delete f.dataset.busy;if(b)b.disabled=false;}};}
@@ -123,7 +125,7 @@ function chooseMode(){
  ];
  root.innerHTML='<section class="wide">'+title('Choose a game mode','اختر نمط اللعبة')+'<div class="form-grid">'+cards.map(([k,icon,desc,r])=>{
    const m=modes[k],name=esc(m.name);
-   return '<article class="portal"><span class="marker" aria-hidden="true">'+icon+'</span><h2>'+name+'</h2><p>'+esc(desc)+'</p>'+
+   return '<article class="portal"><span class="marker" aria-hidden="true">'+(document.documentElement.dataset.emoji?(k==='knockout'?'🏆':'⚡'):icon)+'</span><h2>'+name+'</h2><p>'+esc(desc)+'</p>'+
     (m.enabled?nav(r,'Create game','إنشاء لعبة','primary'):'<span>'+t('New sessions disabled','إنشاء الجلسات متوقف')+'</span>')+'</article>';
  }).join('')+'</div></section>';
 }

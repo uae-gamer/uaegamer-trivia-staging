@@ -353,3 +353,29 @@ html body #content .tb-match[data-live=true] {border:3px solid var(--a-brand)!im
 html body #content .arena :is(.ar-option,.lq-answer)[data-picked=true]:is([data-result=correct],[data-correct=true]) {
   border-inline-start:7px solid #e68a24!important;
 }
+
+/* Quiz Night keeps Basic spacing, score colors and flexible logo sizing. */
+:root[data-emoji="quiz-color"] {
+  --quiz-dark:#171526;--quiz-light:#f3f0f9;--page:var(--quiz-dark);
+  --panel:#242037;--panel2:#312c48;--line:#857a9e;
+  --basic-accent:#b7a0ff;--basic-secondary:#ffbf69;
+}
+:root[data-emoji="quiz-color"][data-theme="light"] {
+  --page:var(--quiz-light);--panel:#faf8ff;--panel2:#e8e1f2;--line:#837991;
+  --basic-accent:#69509b;--basic-secondary:#9e5721;
+}
+:root[data-emoji="quiz-mono"] {
+  --quiz-dark:#161a1d;--quiz-light:#edf0f1;--page:var(--quiz-dark);
+  --panel:#202629;--panel2:#2d353a;--line:#78858c;
+  --basic-accent:#c3ced2;--basic-secondary:#94a4ab;
+}
+:root[data-emoji="quiz-mono"][data-theme="light"] {
+  --page:var(--quiz-light);--panel:#f8f9f9;--panel2:#dfe5e7;--line:#788388;
+  --basic-accent:#445962;--basic-secondary:#61747c;
+}
+html[data-emoji^="quiz-"] #content .portal .marker {
+  display:inline-grid!important;place-items:center;align-self:flex-start;
+  width:2.5rem;height:2.5rem;font-size:1.45rem;border-radius:.55rem;
+  background-color:var(--panel2)!important;
+}
+html[data-emoji="quiz-mono"] :is(.marker,.quiz-icon) {filter:grayscale(1)}
