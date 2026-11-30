@@ -80,10 +80,34 @@ function preferencesPage(){
   group(t('Language','اللغة'),'lang',lang,[['en','English'],['ar','العربية']])+
   group(t('Appearance','المظهر'),'theme',theme,[['light',t('Light','فاتح')],['dark',t('Dark','داكن')]])+'</div></section>';
 }
+const resumeKey='trivia:return:'+location.pathname;
+const validGame=/^(?:(?:watch|manager)\/[0-9A-F]{10}|team\/[0-9A-F]{10}\/[0-9a-f-]{36}|live-(?:host|play|watch)\/L[0-9A-F]{8})$/;
+function rememberGame(route,state){
+ if(!validGame.test(route))return;
+ try{
+  if(['completed','cancelled'].includes(state.phase)){
+   if(JSON.parse(localStorage.getItem(resumeKey))?.route===route)localStorage.removeItem(resumeKey);
+  }else localStorage.setItem(resumeKey,JSON.stringify({route,owner:/^(manager|live-host)\//.test(route)?user?.id:null}));
+ }catch{}
+}
+async function showReturn(target){
+ try{
+  const saved=JSON.parse(localStorage.getItem(resumeKey));
+  if(!saved||!validGame.test(saved.route)||(saved.owner&&saved.owner!==user?.id))return;
+  const [view,code,team]=saved.route.split('/'),live=view.startsWith('live-');
+  const device=view==='team'?localStorage.getItem('trivia:device:'+code+':'+team):view==='live-play'?localStorage.getItem('trivia:live:device:'+code):null;
+  if((team||view==='live-play')&&!device)return;
+  const s=await rpc(live?'live_state':'trivia_state',live?{p_code:code,p_view:view.slice(5),p_device:device}:{p_code:code,p_device:device});
+  if(!s?.id||!target.isConnected||s.code!==code||team&&s.self!==team||view==='live-play'&&(!s.me||s.me.status==='removed')||/^(manager|live-host)$/.test(view)&&!s.manager)return;
+  if(['completed','cancelled'].includes(s.phase)){rememberGame(saved.route,s);return;}
+  target.insertAdjacentHTML('afterbegin',nav(saved.route,'Return to my game','العودة إلى لعبتي','primary'));
+ }catch{}
+}
 function home(){
  const portals=[['✦','Host a game','استضف لعبة','Choose a game mode, set the rules and invite your players.','اختر نمط اللعبة وحدّد القواعد وادعُ المشاركين.','create','Create game','إنشاء لعبة'],['⚑','Join a game','انضم إلى اللعبة','Enter a session code or open your private team invitation.','أدخل رمز الجلسة أو افتح دعوة فريقك الخاصة.','join','Join game','الانضمام للعبة'],['▣','Watch the action','شاهد المنافسة','Open the live scoreboard on a phone, TV or projector.','اعرض النتائج المباشرة على الهاتف أو التلفاز أو جهاز العرض.','watch','Watch game','مشاهدة لعبة']];
  const customTitle=settings[lang==='ar'?'homeTitleAr':'homeTitleEn'],customIntro=settings[lang==='ar'?'homeTextAr':'homeTextEn'];
  root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t("Who’s the trivia champion in your group?","من بطل المعلومات في جمعتكم؟"))+'</h1><p>'+esc(customIntro||t("Gather your family, friends or classmates for a live quiz in English or Arabic. Go head-to-head in Teams Tournament, or race for points in Individual Fast. Join on your phone and follow the action on the big screen.","اجمع عائلتك أو أصدقاءك أو زملاءك في مسابقة مباشرة بالعربية أو الإنجليزية. تنافسوا فريقاً ضد فريق في «بطولة جماعية»، أو تسابقوا على النقاط في «فردية سريعة». انضموا من هواتفكم وتابعوا المنافسة على الشاشة الكبيرة."))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div>'+(document.documentElement.dataset.design==='basic'?'':'<div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div>')+'</section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+(document.documentElement.dataset.emoji?{create:'🎙️',join:'🎮',watch:'📺'}[r]:icon)+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
+ void showReturn(root.querySelector('.hero .actions'));
 }
 function formPage(en,ar,content,desc='',ad=''){root.innerHTML='<section class="narrow">'+title(en,ar,desc,ad)+'<form class="panel stack">'+content+status+'</form></section>';return root.querySelector('form');}
 function submit(f,fn){f.onsubmit=async e=>{e.preventDefault();if(f.dataset.busy)return;f.dataset.busy='1';const b=f.querySelector('[type=submit]');if(b)b.disabled=true;msg(f,'');try{await fn(new FormData(f));}catch(error){msg(f,err(error));}finally{delete f.dataset.busy;if(b)b.disabled=false;}};}
@@ -359,7 +383,7 @@ async function render(){
  if(!appearanceReady)return;
  const id=++serial;controller?.abort();controller=new AbortController();if(typeof cleanup==='function')cleanup();cleanup=null;
  const route=recovery?'reset':location.hash.replace(/^#\/?/,'').replace(/\/$/,'');activeRoute=route;chrome(route);root.replaceChildren();
- const ctx={root,lang,t,rpc,sdk,user,profile,go,signal:controller.signal,settings,liveConfig:settings.liveQuiz||{},phaseName,onModeSettingsSaved(value){settings.liveQuiz=value;chrome(activeRoute);},onSettingsSaved(record){Object.assign(settings,record);chrome(activeRoute);}};
+ const ctx={rememberGame,root,lang,t,rpc,sdk,user,profile,go,signal:controller.signal,settings,liveConfig:settings.liveQuiz||{},phaseName,onModeSettingsSaved(value){settings.liveQuiz=value;chrome(activeRoute);},onSettingsSaved(record){Object.assign(settings,record);chrome(activeRoute);}};
  try{
  if(settings.maintenance&&profile?.role!=='admin'&&!['login','profile','recover','reset','settings'].includes(route)){root.innerHTML=title('Maintenance in progress','صيانة الموقع')+'<p>'+esc(settings.maintenanceMessage||t('Please check back after maintenance.','يرجى العودة بعد انتهاء الصيانة.'))+'</p>'+nav('login','Manager login','دخول المدير');return;}
  if(route==='settings')preferencesPage();else if(route==='')home();else if(['how','faq','terms','privacy','contact'].includes(route))info(route);
@@ -374,6 +398,12 @@ async function render(){
  if(!state.manager||state.phase!=='lobby')throw Error(t('Only the manager can edit a tournament in the lobby.','يمكن للمدير فقط تعديل البطولة في الردهة.'));
  if(!editing||editing.code!==code||editing.version!==state.version)editing={code,version:state.version,name:state.name,teams:state.teams,step:0,rules:{...newWizard().rules,...state.settings}};
  wizard(catalog||[],true);}
+ else if(/^simulation\/[0-9a-f-]{36}$/.test(route)){
+  if(!requireUser(route))return;
+  if(profile?.role!=='admin'||profile?.status!=='active')throw Error(t('Administrator access required.','يلزم حساب مسؤول.'));
+  const {mountSimulation}=await import('./simulation.js');
+  if(id===serial){const fn=await mountSimulation(ctx,route.split('/')[1]);if(id===serial)cleanup=fn;else fn?.();}
+ }
  else if(route==='admin'||route==='banks'){if(!requireUser(route))return;const {mountAdmin}=await import('./admin.js');if(id===serial){const fn=await mountAdmin(ctx,route);if(id===serial)cleanup=fn;else if(typeof fn==='function')fn();}}
  else if(/^(watch|team|manager)\//.test(route)){if(route.startsWith('manager/')&&!requireUser(route))return;const {mountArena}=await import('./arena.js');if(id===serial){const fn=await mountArena(ctx,route);if(id===serial)cleanup=fn;else if(typeof fn==='function')fn();}}
  else root.innerHTML=title('Page unavailable','الصفحة غير متاحة')+nav('','Go home','الرئيسية');

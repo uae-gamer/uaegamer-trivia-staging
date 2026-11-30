@@ -132,3 +132,17 @@ export function countdownCue(seconds) {
   if (seconds <= 5) return 'warning';
   if (seconds === 8 || seconds === 10) return 'pulse';
 }
+
+export function answerProgress(t,selected,locked,revealed){
+  const list=node('ol','answer-progress');
+  list.setAttribute('aria-label',t('Answer progress','مراحل الإجابة'));
+  const steps=[[t('Selected','اختيار'),selected||locked],[t('Locked','تثبيت'),locked],[t('Revealed','كشف'),revealed]];
+  const current=revealed?2:locked?1:selected?0:-1;
+  steps.forEach(([label,done],i)=>{
+    const item=node('li','',done?'✓ ':'',label);
+    if(done)item.dataset.done='true';
+    if(i===current)item.setAttribute('aria-current','step');
+    list.append(item);
+  });
+  return list;
+}

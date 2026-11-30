@@ -62,6 +62,11 @@ export async function mountAdmin(ctx,route){
  const p=panel(t('Platform overview','نظرة عامة على المنصة')),cards=el('div',null,'bank-metrics');
  for(const [k,en,ar] of [['users','Registered users','المستخدمون'],['managers','Active managers','مديرون نشطون'],['sessions','Sessions','الجلسات'],['active','Active sessions','جلسات نشطة'],['completed','Completed','مكتملة'],['teams','Teams','الفرق'],['matches','Matches','المباريات'],['questions','Questions','الأسئلة'],['categories','Categories','الفئات'],['presented','Questions presented','أسئلة معروضة'],['pending','Pending approvals','طلبات الموافقة'],['knockoutSessions','Teams Tournament sessions','جلسات بطولة جماعية'],['liveSessions','Individual Fast sessions','جلسات فردية سريعة'],['liveActive','Individual Fast sessions in progress','جلسات فردية سريعة جارية'],['liveCompleted','Finished Individual Fast sessions','جلسات فردية سريعة مكتملة'],['livePlayers','Individual Fast entrants','المشاركات في جلسات فردية سريعة'],['liveAverage','Average entrants per quiz','متوسط المشاركات لكل مسابقة'],['liveAnswers','Individual Fast answers locked','إجابات مثبتة في جلسات فردية سريعة']]){
  const card=el('div');card.append(el('strong',String(data[k])),el('span',t(en,ar)));cards.append(card);}p.append(cards);
+ const simulator=panel(t('Game simulation','محاكاة اللعب'));
+ simulator.append(group(...[['teams','Simulate Teams Tournament','محاكاة بطولة جماعية'],['individual','Simulate Individual Fast','محاكاة فردية سريعة']].map(([mode,en,ar])=>button(t(en,ar),async()=>{
+  const run=await ctx.rpc('trivia_sim_start',{p_mode:mode,p_language:ctx.lang});
+  ctx.go('simulation/'+run);
+ }))));
  if(data.expiredOpen>0)p.append(el('p',t('Individual Fast sessions with expired access','جلسات فردية سريعة مفتوحة انتهت صلاحية الدخول إليها')+' · '+data.expiredOpen));
  if(data.pending)p.append(button(t('Review pending managers','مراجعة طلبات المديرين'),()=>{section='users';status='pending';return render()}));
  const activity=await rpc('logs');if(g!==gen)return;listLogs(p,activity.slice(0,8));return;

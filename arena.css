@@ -94,3 +94,7 @@
 .ar-print-report{display:none}
 @media print{.arena[data-print=summary] .ar-print-report{display:grid;gap:.7rem;break-before:page}}
 .arena[data-motion=false] *, .arena[data-motion=false] *::before, .arena[data-motion=false] *::after{animation:none!important;transition:none!important}
+
+.answer-progress{display:flex;flex-wrap:wrap;gap:.35rem;list-style:none;padding:0;margin:.65rem 0;font-size:.875em}
+.answer-progress li{padding:.25em .65em;border:1px solid currentColor;border-radius:.5em}
+.answer-progress [aria-current=step]{font-weight:700;outline:1px solid currentColor}

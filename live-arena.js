@@ -1,4 +1,4 @@
-import {countdownCue} from './arena-tools.js';
+import {countdownCue,answerProgress} from './arena-tools.js';
 import {node,button,qrCanvas,soundboard,safeColor} from './arena-tools.js';
 import {resolveQuestionMedia} from './question-media.mjs';
 
@@ -158,6 +158,7 @@ export async function mountLiveArena(ctx,route){
    if(!response?.id)throw Error('session unavailable');
    if(state&&response.version<state.version)return;
    const old=state;state=response;
+   if(!play||state.me&&state.me.status!=='removed')ctx.rememberGame?.(prefix+'/'+code,state);
    const stamp=Date.parse(state.now);
    if(!Number.isFinite(stamp))throw Error('server time unavailable');
    serverAt=stamp;anchor=(begin+performance.now())/2;
@@ -269,6 +270,9 @@ export async function mountLiveArena(ctx,route){
   if(p==='suspended'){stage.append(node('h2','ar-prompt',phaseLabel(p)));return stage;}
   stage.append(node('div','ar-meta',badge(phaseLabel(p)),['paused','active'].includes(p)?clockDisplay():null));
   if(!q)return stage;
+  const picks=state.selections||[],personal=play&&me?.eligible;
+  stage.append(answerProgress(t,personal?chosen!=null||me.preview_choice!=null||me.locked:picks.length>0,
+   personal?me.locked:state.eligible>0&&state.submitted===state.eligible,state.correct!=null));
   const shared=settings().display==='shared'&&play&&state.correct==null;
   const question=shared?t('Choose the symbol shown on the shared screen','اختر رمز الإجابة المعروضة على الشاشة المشتركة'):bilingual(q,qlang);
   const prompt=dirText(question,'h2','ar-prompt');prompt.lang=shared?lang:qlang;stage.append(prompt);media(stage,q);
@@ -435,6 +439,7 @@ export async function mountLiveArena(ctx,route){
   tick();
  }
  content.append(section(t('Connecting to quiz…','جارٍ الاتصال بالمسابقة…')));
+ ctx.onRefreshReady?.(refresh);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){void refresh();schedule();}},{signal:scope.signal});
  window.addEventListener('online',()=>{void refresh();schedule();},{signal:scope.signal});
  window.addEventListener('offline',()=>{failed=true;liveNet();tick();},{signal:scope.signal});

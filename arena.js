@@ -1,5 +1,5 @@
 import {spectatorBracket} from './spectator-bracket.js';
-import {countdownCue} from './arena-tools.js';
+import {countdownCue,answerProgress} from './arena-tools.js';
 import {node,button,qrCanvas,safeColor,csv,download,soundboard} from './arena-tools.js';
 
 const pendingInvites = new Map();
@@ -275,6 +275,7 @@ export async function mountArena(ctx, route) {
       if(!Number.isFinite(server))throw Error(t('Server time unavailable','وقت الخادم غير متاح'));
       serverAt=server;sampledAt=(begin+end)/2;
       const old=state;state=next;
+      ctx.rememberGame?.([mode,code,...(mode==='team'?[teamId]:[])].join('/'),state);
       subscribe(next.id);
       if(old?.version!==next.version || old?.phase!==next.phase || old?.preview_choice!==next.preview_choice || !lastSeen || old?.can_answer!==next.can_answer ||
          JSON.stringify(old?.teams)!==JSON.stringify(next.teams) || JSON.stringify(old?.team_devices)!==JSON.stringify(next.team_devices)){
@@ -390,6 +391,8 @@ export async function mountArena(ctx, route) {
     const grid=node('div','ar-choices'),opts=q.options||[];
     const key=state.turn_id||String(state.match_id)+'/'+state.turn_no+'/'+q.en+'/'+q.ar;
     if(key!==choiceKey){choice=state.preview_choice??null;choiceKey=key;}
+    const progress=answerProgress(t,choose?choice!=null:state.preview_choice!=null||state.selected!=null,state.selected!=null&&['locked','revealed'].includes(p),p==='revealed');
+    stage.append(progress);
     const committed=state.selected!=null && ['locked','revealed'].includes(p);
     for(const [i,o] of opts.entries()){
       const chosen=committed?state.selected===o.id:(choose?choice:state.preview_choice)===o.id;
@@ -405,6 +408,7 @@ export async function mountArena(ctx, route) {
         if(phase()!=='active'||failed)return;
         if(choice!==o.id && state.settings?.sound!==false)audio.play('answering');
         choice=o.id;
+        progress.replaceWith(answerProgress(t,true,false,false));
         const args={p_code:code,p_version:state.version,p_device:device,p_answer:o.id};
         previews=previews.then(()=>rpc('trivia_preview',args)).catch(err=>{
           if(alive()&&state.version===args.p_version&&choice===args.p_answer&&phase()==='active')report(err);
@@ -739,7 +743,8 @@ export async function mountArena(ctx, route) {
     }
     connection();
   }
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){void refresh();schedule();}},{signal:scope.signal});
+  ctx.onRefreshReady?.(refresh);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){void refresh();schedule();}},{signal:scope.signal});
   window.addEventListener('online',()=>{void refresh();schedule();},{signal:scope.signal});
   window.addEventListener('offline',()=>{failed=true;connection();},{signal:scope.signal});
   if(mode==='team' && !device){joinForm();}
