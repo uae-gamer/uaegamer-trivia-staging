@@ -18,6 +18,7 @@ export async function mountAdmin(ctx,route){
  const wrap=el('section',null,'bank-workspace');root.replaceChildren(wrap);
  const isAdmin=route==='admin';wrap.append(el('h1',isAdmin?t('Administration','إدارة المنصة'):t('Question banks','بنوك الأسئلة')));
  const tabs=el('nav',null,'bank-tabs'),notice=el('div',null,'bank-notice'),body=el('div');notice.setAttribute('role','status');wrap.append(tabs,notice,body);
+ let reportVersion=0,scope='games';
  let bank,bankList=[],cats=[],section=isAdmin?'summary':'bank',modeFilter='',search='',status='',offset=0,category='',filterUser=null,gen=0,checked=new Map();
  const lang=(o,en='en',ar='ar')=>ctx.lang==='ar'?o[ar]||o[en]:o[en]||o[ar];
 
@@ -57,14 +58,15 @@ export async function mountAdmin(ctx,route){
    ctx.onModeSettingsSaved?.(saved);msg(t('Game mode settings saved.','تم حفظ إعدادات أنماط اللعب.'));
   },'primary'));return;
  }
- const data=await rpc(section,{search,status,offset,id:filterUser,mode:modeFilter});if(g!==gen)return;
+ const data=await rpc(section,{search,status,offset,id:filterUser,mode:modeFilter,scope});if(g!==gen)return;
  if(section==='summary'){
+ reportVersion=Number(data.reportVersion||0);
  const attention=panel(t('Needs attention','يتطلب المتابعة'));
  if(!data.pending&&!data.expiredOpen)attention.append(el('p',t('No pending approvals or expired open quizzes.','لا توجد طلبات موافقة أو مسابقات مفتوحة منتهية الصلاحية.')));
  const p=panel(t('Platform overview','نظرة عامة على المنصة')),cards=el('div',null,'bank-metrics');
  for(const [k,en,ar] of [['users','Registered users','المستخدمون'],['managers','Active managers','مديرون نشطون'],['sessions','Sessions','الجلسات'],['active','Active sessions','جلسات نشطة'],['completed','Completed','مكتملة'],['teams','Teams','الفرق'],['matches','Matches','المباريات'],['questions','Questions','الأسئلة'],['categories','Categories','الفئات'],['presented','Questions presented','أسئلة معروضة'],['pending','Pending approvals','طلبات الموافقة'],['knockoutSessions','Teams Tournament sessions','جلسات بطولة جماعية'],['liveSessions','Individual Fast sessions','جلسات فردية سريعة'],['liveActive','Individual Fast sessions in progress','جلسات فردية سريعة جارية'],['liveCompleted','Finished Individual Fast sessions','جلسات فردية سريعة مكتملة'],['livePlayers','Individual Fast entrants','المشاركات في جلسات فردية سريعة'],['liveAverage','Average entrants per quiz','متوسط المشاركات لكل مسابقة'],['liveAnswers','Individual Fast answers locked','إجابات مثبتة في جلسات فردية سريعة']]){
  const card=el('div');card.append(el('strong',String(data[k])),el('span',t(en,ar)));cards.append(card);}p.append(cards);
- p.append(el('small',t('Totals include admin game simulations.','تشمل الإجماليات جلسات المحاكاة الإدارية.')));
+ p.append(el('small',reportVersion>=19?t('Game totals exclude admin simulations.','تستثني إحصاءات اللعب جلسات المحاكاة الإدارية.'):t('Totals include admin simulations until reporting update 019 is installed.','تشمل الإجماليات جلسات المحاكاة حتى تثبيت تحديث التقارير 019.')));
  const simulator=panel(t('Game simulation','محاكاة اللعب'));
  simulator.append(group(...[['teams','Simulate Teams Tournament','محاكاة بطولة جماعية'],['individual','Simulate Individual Fast','محاكاة فردية سريعة']].map(([mode,en,ar])=>button(t(en,ar),async()=>{
   const run=await ctx.rpc('trivia_sim_start',{p_mode:mode,p_language:ctx.lang});
@@ -89,10 +91,10 @@ export async function mountAdmin(ctx,route){
   p.append(grid,button(t('Save · ','حفظ · ')+t(en,ar),async()=>{
    if(!confirm(t('Apply changes to this section?','تطبيق تغييرات هذا القسم؟')))return;
    const edits=Object.fromEntries(Object.entries(get).map(([k,f])=>[k,f()]));
-   const current=await rpc('settings');
-   const record=Object.fromEntries(settings.map(([k])=>[k,edits[k]??current[k]??defaults[k]??'']));
-   const saved=await ctx.rpc('trivia_save_appearance_settings',{p_record:record});
-   ctx.onSettingsSaved?.(saved||record);msg(t('Settings saved.','تم حفظ الإعدادات.'));
+   // Earlier installations require a design value even for gameplay-only edits.
+   const record=reportVersion>=19||edits.design?edits:{design:(await rpc('settings')).design,...edits};
+   await ctx.rpc('trivia_save_appearance_settings',{p_record:record});
+   ctx.onSettingsSaved?.(edits);msg(t('Settings saved.','تم حفظ الإعدادات.'));
   },'primary'));
  }
  return;
@@ -102,7 +104,11 @@ export async function mountAdmin(ctx,route){
  searchBar(p,section==='users'?choices(['active','pending','suspended']):[['lobby',t('Lobby','الردهة')],['match_ready',t('Match ready','مباراة جاهزة')],['active',t('Question active','السؤال مفتوح')],['suspended',t('Suspended','معلّقة')],['completed',t('Completed','مكتملة')],['cancelled',t('Cancelled','ملغاة')]]);
  if(section==='sessions'){
   const mode=field(t('Game mode','نمط اللعبة'),[['',t('All modes','جميع الأنماط')],['live',ctx.liveConfig?.[ctx.lang==='ar'?'nameAr':'nameEn']||t('Individual Fast','فردية سريعة')],['knockout',t('Teams Tournament','بطولة جماعية')]],modeFilter);
-  mode.i.onchange=()=>{modeFilter=mode.get();offset=0;render().catch(e=>msg(e.message,true));};p.append(mode.box,button(t('Find QA test runs','البحث عن جلسات الاختبار'),()=>{search='QA ·';status='';filterUser=null;modeFilter='';offset=0;return render();}));
+  mode.i.onchange=()=>{modeFilter=mode.get();offset=0;render().catch(e=>msg(e.message,true));};p.append(mode.box);
+  if(reportVersion>=19){
+   const type=field(t('Session type','نوع الجلسة'),[['games',t('Player games','جلسات اللاعبين')],['tests',t('Admin simulations','محاكاة المسؤول')],['all',t('All sessions','جميع الجلسات')]],scope);
+   type.i.onchange=()=>{scope=type.get();offset=0;render().catch(e=>msg(e.message,true));};p.append(type.box);
+  }
  }
  if(filterUser)p.append(button(t('Clear user filter','إلغاء تصفية المستخدم'),()=>{filterUser=null;return render()}));
  for(const x of data){const card=el('article',null,'bank-item');p.append(card);if(section==='users'){
