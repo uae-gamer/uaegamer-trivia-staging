@@ -379,3 +379,22 @@ html[data-emoji^="quiz-"] #content .portal .marker {
   background-color:var(--panel2)!important;
 }
 html[data-emoji="quiz-mono"] :is(.marker,.quiz-icon) {filter:grayscale(1)}
+
+/* The active game takes precedence over site navigation on small screens. */
+#content .game-entry{max-width:38rem;margin-block:1rem;display:grid;gap:.6rem}
+.game-entry input{width:100%;min-height:2.75rem;font-size:max(1rem,16px)}
+.game-entry [role=status]:empty{display:none}
+#content .hero .hero-copy>p{max-inline-size:74ch;line-height:1.65}
+#masthead .nav button{font-size:max(.95rem,14px)}
+.host-bar,.answer-tray{position:sticky;z-index:3;background:var(--a-panel,Canvas);color:var(--a-text,CanvasText);padding:.65rem;border-radius:.65rem;border:1px solid currentColor}
+.host-bar{top:.25rem;display:grid;gap:.35rem;margin-block-end:.5rem}
+.answer-tray{bottom:0;padding-bottom:max(.65rem,env(safe-area-inset-bottom));margin-block-start:.5rem}
+.answer-tray button{width:100%;overflow-wrap:anywhere;min-height:2.9rem}
+.tv-bracket summary{cursor:pointer;padding:.65rem}
+.arena[data-tv=on]{font-size:clamp(1rem,1.5vw,2rem)}
+.arena[data-tv=on] .ar-prompt{font-size:clamp(1.65rem,3.5vw,4.75rem);line-height:1.25}
+.arena[data-tv=on] :is(.ar-option,.lq-answer,.ar-scoreboard,.lq-podium){font-size:1.2em}
+.arena[data-tv=on] :is(.ar-timer,.result-score){font-variant-numeric:tabular-nums;font-size:1.5em}
+@media(prefers-reduced-motion:no-preference){.arena[data-motion=true][data-phase=revealed] .ar-explanation{animation:ar-crown .28s ease-out}}
+
+@media(max-width:40rem){#content .game-entry input,#content .game-entry button{width:100%}.host-bar .ar-actions{gap:.35rem}.host-bar button{min-height:2.75rem}}

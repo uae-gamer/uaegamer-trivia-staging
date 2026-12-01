@@ -59,37 +59,50 @@ export async function mountAdmin(ctx,route){
  }
  const data=await rpc(section,{search,status,offset,id:filterUser,mode:modeFilter});if(g!==gen)return;
  if(section==='summary'){
+ const attention=panel(t('Needs attention','يتطلب المتابعة'));
+ if(!data.pending&&!data.expiredOpen)attention.append(el('p',t('No pending approvals or expired open quizzes.','لا توجد طلبات موافقة أو مسابقات مفتوحة منتهية الصلاحية.')));
  const p=panel(t('Platform overview','نظرة عامة على المنصة')),cards=el('div',null,'bank-metrics');
  for(const [k,en,ar] of [['users','Registered users','المستخدمون'],['managers','Active managers','مديرون نشطون'],['sessions','Sessions','الجلسات'],['active','Active sessions','جلسات نشطة'],['completed','Completed','مكتملة'],['teams','Teams','الفرق'],['matches','Matches','المباريات'],['questions','Questions','الأسئلة'],['categories','Categories','الفئات'],['presented','Questions presented','أسئلة معروضة'],['pending','Pending approvals','طلبات الموافقة'],['knockoutSessions','Teams Tournament sessions','جلسات بطولة جماعية'],['liveSessions','Individual Fast sessions','جلسات فردية سريعة'],['liveActive','Individual Fast sessions in progress','جلسات فردية سريعة جارية'],['liveCompleted','Finished Individual Fast sessions','جلسات فردية سريعة مكتملة'],['livePlayers','Individual Fast entrants','المشاركات في جلسات فردية سريعة'],['liveAverage','Average entrants per quiz','متوسط المشاركات لكل مسابقة'],['liveAnswers','Individual Fast answers locked','إجابات مثبتة في جلسات فردية سريعة']]){
  const card=el('div');card.append(el('strong',String(data[k])),el('span',t(en,ar)));cards.append(card);}p.append(cards);
+ p.append(el('small',t('Totals include admin game simulations.','تشمل الإجماليات جلسات المحاكاة الإدارية.')));
  const simulator=panel(t('Game simulation','محاكاة اللعب'));
  simulator.append(group(...[['teams','Simulate Teams Tournament','محاكاة بطولة جماعية'],['individual','Simulate Individual Fast','محاكاة فردية سريعة']].map(([mode,en,ar])=>button(t(en,ar),async()=>{
   const run=await ctx.rpc('trivia_sim_start',{p_mode:mode,p_language:ctx.lang});
   ctx.go('simulation/'+run);
  }))));
- if(data.expiredOpen>0)p.append(el('p',t('Individual Fast sessions with expired access','جلسات فردية سريعة مفتوحة انتهت صلاحية الدخول إليها')+' · '+data.expiredOpen));
- if(data.pending)p.append(button(t('Review pending managers','مراجعة طلبات المديرين'),()=>{section='users';status='pending';return render()}));
+ if(data.expiredOpen>0)attention.append(el('p',t('Individual Fast sessions with expired access','جلسات فردية سريعة مفتوحة انتهت صلاحية الدخول إليها')+' · '+data.expiredOpen));
+ if(data.pending)attention.append(button(t('Review pending managers','مراجعة طلبات المديرين'),()=>{section='users';status='pending';return render()}));
  const activity=await rpc('logs');if(g!==gen)return;listLogs(p,activity.slice(0,8));return;
  }
  if(section==='settings'){
- const p=panel(t('Website configuration','تهيئة الموقع')),grid=el('div',null,'bank-grid'),get={};
- for(const [key,en,ar,type] of settings){
-  const f=field(t(en,ar),Array.isArray(type)?choices(type):type,data[key]??defaults[key]??'');
-  grid.append(f.box);get[key]=f.get;
-  if(key==='favicon'){
-   const container=el('div',null,'stack');
-   f.box.replaceWith(container);
-   container.append(f.box,button(t('Clear favicon','مسح أيقونة الموقع'),()=>{f.i.value='';f.i.focus();}));
+ const values={...defaults,...data};
+ const access=/^(registrationOpen|requireApproval|maintenance|privateBanks|maxPrivateBanks|maxPrivateQuestions|maxMediaMB|maxImportRows|retentionDays|sessionHours)$/;
+ const game=/^(minTeams|maxTeams|minDuration|maxDuration|defaultDuration|minQuestions|maxQuestions|defaultQuestions|allowSpectators|sound|animations|autoEffects)$/;
+ for(const [groupId,en,ar] of [['branding','Branding and content','الهوية والمحتوى'],['game','Gameplay','إعدادات اللعب'],['access','Access and limits','الوصول والحدود']]){
+  const p=panel(t(en,ar)),grid=el('div',null,'bank-grid'),get={};
+  for(const [key,label,arabic,type] of settings){
+   if((access.test(key)?'access':game.test(key)?'game':'branding')!==groupId)continue;
+   const f=field(t(label,arabic),Array.isArray(type)?choices(type):type,values[key]??'');
+   grid.append(f.box);get[key]=f.get;
+   if(key==='favicon')grid.append(button(t('Clear favicon','مسح أيقونة الموقع'),()=>{f.i.value='';f.i.focus();}));
   }
+  p.append(grid,button(t('Save · ','حفظ · ')+t(en,ar),async()=>{
+   if(!confirm(t('Apply changes to this section?','تطبيق تغييرات هذا القسم؟')))return;
+   const edits=Object.fromEntries(Object.entries(get).map(([k,f])=>[k,f()]));
+   const current=await rpc('settings');
+   const record=Object.fromEntries(settings.map(([k])=>[k,edits[k]??current[k]??defaults[k]??'']));
+   const saved=await ctx.rpc('trivia_save_appearance_settings',{p_record:record});
+   ctx.onSettingsSaved?.(saved||record);msg(t('Settings saved.','تم حفظ الإعدادات.'));
+  },'primary'));
  }
- p.append(grid,button(t('Save configuration','حفظ الإعدادات'),async()=>{if(!confirm(t('Apply these settings to the platform?','تطبيق هذه الإعدادات على المنصة؟')))return;const record=Object.fromEntries(Object.entries(get).map(([k,f])=>[k,f()]));await ctx.rpc('trivia_save_appearance_settings',{p_record:record});ctx.onSettingsSaved?.(record);msg(t('Settings saved.','تم حفظ الإعدادات.'));},'primary'));return;
+ return;
  }
  const p=panel(({users:t('User accounts','حسابات المستخدمين'),sessions:t('Game sessions','جلسات اللعب'),logs:t('Activity log','سجل النشاط')})[section]);
  if(section==='logs')listLogs(p,data);else{
  searchBar(p,section==='users'?choices(['active','pending','suspended']):[['lobby',t('Lobby','الردهة')],['match_ready',t('Match ready','مباراة جاهزة')],['active',t('Question active','السؤال مفتوح')],['suspended',t('Suspended','معلّقة')],['completed',t('Completed','مكتملة')],['cancelled',t('Cancelled','ملغاة')]]);
  if(section==='sessions'){
   const mode=field(t('Game mode','نمط اللعبة'),[['',t('All modes','جميع الأنماط')],['live',ctx.liveConfig?.[ctx.lang==='ar'?'nameAr':'nameEn']||t('Individual Fast','فردية سريعة')],['knockout',t('Teams Tournament','بطولة جماعية')]],modeFilter);
-  mode.i.onchange=()=>{modeFilter=mode.get();offset=0;render().catch(e=>msg(e.message,true));};p.append(mode.box);
+  mode.i.onchange=()=>{modeFilter=mode.get();offset=0;render().catch(e=>msg(e.message,true));};p.append(mode.box,button(t('Find QA test runs','البحث عن جلسات الاختبار'),()=>{search='QA ·';status='';filterUser=null;modeFilter='';offset=0;return render();}));
  }
  if(filterUser)p.append(button(t('Clear user filter','إلغاء تصفية المستخدم'),()=>{filterUser=null;return render()}));
  for(const x of data){const card=el('article',null,'bank-item');p.append(card);if(section==='users'){

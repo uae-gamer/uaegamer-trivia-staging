@@ -100,13 +100,14 @@ async function showReturn(target){
   const s=await rpc(live?'live_state':'trivia_state',live?{p_code:code,p_view:view.slice(5),p_device:device}:{p_code:code,p_device:device});
   if(!s?.id||!target.isConnected||s.code!==code||team&&s.self!==team||view==='live-play'&&(!s.me||s.me.status==='removed')||/^(manager|live-host)$/.test(view)&&!s.manager)return;
   if(['completed','cancelled'].includes(s.phase)){rememberGame(saved.route,s);return;}
-  target.insertAdjacentHTML('afterbegin',nav(saved.route,'Return to my game','العودة إلى لعبتي','primary'));
+  target.insertAdjacentHTML('afterbegin',nav(saved.route,...(saved.owner?['Resume as host','استئناف كمضيف']:team||view==='live-play'?['Return as player','متابعة اللعب']:['Resume watching','متابعة المشاهدة']).map(label=>label+' · '+s.name),'primary'));
  }catch{}
 }
 function home(){
- const portals=[['✦','Host a game','استضف لعبة','Choose a game mode, set the rules and invite your players.','اختر نمط اللعبة وحدّد القواعد وادعُ المشاركين.','create','Create game','إنشاء لعبة'],['⚑','Join a game','انضم إلى اللعبة','Enter a session code or open your private team invitation.','أدخل رمز الجلسة أو افتح دعوة فريقك الخاصة.','join','Join game','الانضمام للعبة'],['▣','Watch the action','شاهد المنافسة','Open the live scoreboard on a phone, TV or projector.','اعرض النتائج المباشرة على الهاتف أو التلفاز أو جهاز العرض.','watch','Watch game','مشاهدة لعبة']];
- const customTitle=settings[lang==='ar'?'homeTitleAr':'homeTitleEn'],customIntro=settings[lang==='ar'?'homeTextAr':'homeTextEn'];
- root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+(customTitle?esc(customTitle):t("Who’s the trivia champion in your group?","من بطل المعلومات في جمعتكم؟"))+'</h1><p>'+esc(customIntro||t("Gather your family, friends or classmates for a live quiz in English or Arabic. Go head-to-head in Teams Tournament, or race for points in Individual Fast. Join on your phone and follow the action on the big screen.","اجمع عائلتك أو أصدقاءك أو زملاءك في مسابقة مباشرة بالعربية أو الإنجليزية. تنافسوا فريقاً ضد فريق في «بطولة جماعية»، أو تسابقوا على النقاط في «فردية سريعة». انضموا من هواتفكم وتابعوا المنافسة على الشاشة الكبيرة."))+'</p><div class="actions">'+nav('create','Create game','إنشاء لعبة','primary')+nav('how','How to play','طريقة اللعب','outline')+'</div></div>'+(document.documentElement.dataset.design==='basic'?'':'<div class="stage" aria-hidden="true"><div class="plinth"></div><div class="cup"><i class="ear one"></i><i class="ear two"></i><i class="stem"></i><i class="base"></i><i class="bowl"></i></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✦</i></div>')+'</section><section class="home-section"><h2>'+t('Enter the arena','ادخل ساحة التحدي')+'</h2><div class="portals">'+portals.map(([icon,en,ar,d,da,r,b,ba])=>'<article class="portal"><span aria-hidden="true" class="marker">'+(document.documentElement.dataset.emoji?{create:'🎙️',join:'🎮',watch:'📺'}[r]:icon)+'</span><h3>'+t(en,ar)+'</h3><p>'+t(d,da)+'</p>'+nav(r,b,ba)+'</article>').join('')+'</div></section>';
+ const heading=settings[lang==='ar'?'homeTitleAr':'homeTitleEn'];
+ const intro=settings[lang==='ar'?'homeTextAr':'homeTextEn'];
+ root.innerHTML='<section class="hero"><div class="hero-copy"><h1>'+esc(heading||t('Who’s the trivia champion in your group?','من بطل المعلومات في جمعتكم؟'))+'</h1><p>'+esc(intro||t('Play on your phone. Follow your team or race the room on the big screen.','العب من هاتفك وتابع فريقك أو تسابق مع الجميع على الشاشة الكبيرة.'))+'</p><form class="stack game-entry">'+entryField()+save('Find game','البحث عن اللعبة')+status+'</form><div class="actions">'+nav('create','Host a game','استضف لعبة')+nav('how','How to play','طريقة اللعب')+'</div></div></section>';
+ bindEntry(root.querySelector('form'),false);
  void showReturn(root.querySelector('.hero .actions'));
 }
 function formPage(en,ar,content,desc='',ad=''){root.innerHTML='<section class="narrow">'+title(en,ar,desc,ad)+'<form class="panel stack">'+content+status+'</form></section>';return root.querySelector('form');}
@@ -150,13 +151,48 @@ function chooseMode(){
  root.innerHTML='<section class="wide">'+title('Choose a game mode','اختر نمط اللعبة')+'<div class="form-grid">'+cards.map(([k,icon,desc,r])=>{
    const m=modes[k],name=esc(m.name);
    return '<article class="portal"><span class="marker" aria-hidden="true">'+(document.documentElement.dataset.emoji?(k==='knockout'?'🏆':'⚡'):icon)+'</span><h2>'+name+'</h2><p>'+esc(desc)+'</p>'+
-    (m.enabled?nav(r,'Create game','إنشاء لعبة','primary'):'<span>'+t('New sessions disabled','إنشاء الجلسات متوقف')+'</span>')+'</article>';
+    (m.enabled?nav('quick/'+k,'Quick setup','إعداد سريع','primary')+nav(r,'Customize','تخصيص'):'<span>'+t('New sessions disabled','إنشاء الجلسات متوقف')+'</span>')+'</article>';
  }).join('')+'</div></section>';
+}
+async function quickSetup(mode){
+ const live=mode==='live',info=modeInfo()[mode],view=serial;
+ if(!info?.enabled)throw Error(t('This mode is unavailable.','هذا النمط غير متاح.'));
+ const cfg=live?await rpc('live_builder_defaults'):null;
+ if(view!==serial)return;
+ const defaults=live?cfg.defaults:newWizard().rules;
+ const f=formPage('Quick setup','إعداد سريع','<h2>'+esc(info.name)+'</h2>'+field('name','Session name','اسم الجلسة','text','required maxlength="100"')+
+ '<label>'+t('Question language','لغة الأسئلة')+'<select name="language"><option value="ar">العربية</option><option value="en">English</option></select></label>'+
+ (live?'':'<label>'+t('Team names, one per line','أسماء الفرق، فريق في كل سطر')+'<textarea name="teams" dir="auto" rows="4" required></textarea></label>')+
+ '<p class="quick-summary" role="note"></p>'+save('Create lobby','إنشاء الردهة'));
+ f.elements.language.value=lang;
+ const names=()=>live?[]:f.elements.teams.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const summary=()=>{const n=names().length;f.querySelector('.quick-summary').textContent=live?
+ t(defaults.questions+' questions · everyone answers together',defaults.questions+' أسئلة · يجيب الجميع معاً'):
+ t(n+' teams · '+Math.max(0,n-1)+' matches · '+defaults.questions+' questions per team per match',n+' فرق · '+Math.max(0,n-1)+' مباريات · '+defaults.questions+' أسئلة لكل فريق في المباراة');};
+ f.oninput=summary;summary();
+ submit(f,async data=>{
+ const gameName=String(data.get('name')).trim(),language=data.get('language'),teams=names();
+ if(!gameName)throw Error(t('Enter a session name.','أدخل اسم الجلسة.'));
+ if(!live&&(teams.length<settings.minTeams||teams.length>(settings.maxTeams||32)||teams.some(x=>x.length>60)||new Set(teams.map(x=>x.toLowerCase())).size!==teams.length))
+ throw Error(t('Enter unique team names within the allowed team count.','أدخل أسماء فرق فريدة ضمن عدد الفرق المسموح.')+' ('+settings.minTeams+'–'+(settings.maxTeams||32)+')');
+ const result=live?await rpc('live_create',{p_name:gameName,p_settings:{language,participation:'individual',questions:defaults.questions},p_plan:[],p_template:null}):
+ await rpc('trivia_create',{p_name:gameName,p_teams:teams.map((name,i)=>({name,color:palette[i%palette.length]})),p_settings:{...defaults,language}});
+ if(view===serial)go((live?'live-host/':'manager/')+result.code);
+ });
+}
+function entryField(){
+ return field('locator','Game code or invitation link','رمز اللعبة أو رابط الدعوة','text','required dir="auto" maxlength="1024" spellcheck="false" autocapitalize="off"');
 }
 function locate(route){
  const watch=route==='watch';
- const f=formPage(watch?'Watch a game':'Join a game',watch?'شاهد لعبة':'انضم إلى لعبة',field('locator',watch?'Session code or spectator link':'Session code or invitation link',watch?'رمز الجلسة أو رابط المشاهدة':'رمز الجلسة أو رابط الدعوة','text','required maxlength="1024" spellcheck="false" autocapitalize="off"')+save(watch?'Watch game':'Continue',watch?'مشاهدة اللعبة':'متابعة'));
+ const f=formPage(watch?'Watch a game':'Join a game',watch?'شاهد لعبة':'انضم إلى لعبة',entryField()+save('Find game','البحث عن اللعبة'));
+ bindEntry(f,watch);
+}
+function bindEntry(f,watch){
+ let attempt=0;
+ f.addEventListener('input',()=>{attempt++;msg(f,'');});
  submit(f,async v=>{
+  const current=++attempt;
   let code=String(v.get('locator')||'').trim();
   if(/^https?:/i.test(code)){
    const url=new URL(code),path=url.hash.replace(/^#\/?/,'');
@@ -171,7 +207,19 @@ function locate(route){
   code=code.toUpperCase();
   const {mode}=await rpc('live_discover',{p_code:code});
   if(!['live','knockout'].includes(mode))throw Error(t('Session unavailable. Check the code with your host.','الجلسة غير متاحة. تحقق من الرمز مع مدير اللعبة.'));
-  go(mode==='live'?(watch?'live-watch/':'live-play/')+code:'watch/'+code);
+  if(!f.isConnected||attempt!==current)return;
+  if(watch){go((mode==='live'?'live-watch/':'watch/')+code);return;}
+  const live=mode==='live';
+  let visible=false;
+  try{
+   const frame=await rpc(live?'live_state':'trivia_state',live?{p_code:code,p_view:'watch',p_device:null}:{p_code:code,p_device:null});
+   visible=frame?.settings?.spectators===true;
+  }catch{}
+  if(!f.isConnected||attempt!==current)return;
+  const box=f.querySelector('[role=status]');
+  box.innerHTML='<strong>'+esc(modeInfo()[live?'live':'knockout'].name)+' · <bdi>'+esc(code)+'</bdi></strong><p>'+
+   (live?t('Choose how to enter this game.','اختر طريقة دخول اللعبة.'):t('To answer for your team, open its private invitation from the host.','للإجابة باسم فريقك، افتح دعوة الفريق الخاصة التي يرسلها المضيف.'))+'</p><div class="actions">'+
+   (live?nav('live-play/'+code,'Join as player','الانضمام كلاعب','primary'):'')+(visible?nav((live?'live-watch/':'watch/')+code,'Watch game','مشاهدة اللعبة'):'')+'</div>';
  });
 }
 const phases={draft:['Draft','مسودة'],lobby:['Lobby','الانتظار'],ready:['Ready','جاهزة'],active:['In progress','قيد اللعب'],complete:['Completed','مكتملة'],completed:['Completed','مكتملة'],cancelled:['Cancelled','ملغاة'],suspended:['Suspended','موقوفة'],approved:['Approved','معتمد'],pending:['Pending approval','بانتظار الموافقة'],category:['Category selection','اختيار الفئة'],question:['Question active','السؤال نشط'],revealed:['Answer revealed','تم كشف الإجابة']};
@@ -182,6 +230,14 @@ let dashboardOffset=0;
 async function dashboard(s){if(!requireUser('dashboard'))return;const offset=dashboardOffset;
  const sessions=await rpc('trivia_mode_sessions',{p_offset:offset});if(s!==serial)return;
  root.innerHTML='<div class="topline">'+title('My games','ألعابي','Create a competition or resume a previous session.','أنشئ منافسة أو استأنف جلسة سابقة.')+'<div class="actions">'+(settings.privateBanks!==false?nav('banks','Question banks','بنوك الأسئلة'):'')+nav('create','Create game','إنشاء لعبة','primary')+'</div></div><section class="panel items"><h2>'+t('Sessions','الجلسات')+'</h2>'+(sessions.length?sessions.map(x=>'<article class="row session-item"><div><h3>'+esc(x.name)+'</h3><small><bdi class="code">'+esc(x.code)+'</bdi> · '+esc(modeInfo()[x.mode==='live'?'live':'knockout'].name)+' · '+esc(phaseName(x.phase))+' · '+esc(new Date(x.created_at).toLocaleDateString(lang==='en'?'en-GB':'ar-AE'))+'</small></div>'+nav((x.mode==='live'?'live-host/':'manager/')+encodeURIComponent(x.code),'Open control room','فتح لوحة التحكم')+'</article>').join(''):'<p class="lead">'+t('Your games will appear here once you create a session.','ستظهر ألعابك هنا بمجرد إنشاء أول جلسة.')+'</p>')+'</section>';
+ const list=root.querySelector('.items'),items=[...list.querySelectorAll('article')];
+ if(items.length){
+  list.querySelector('h2').remove();
+  for(const [historic,en,ar] of [[false,'In progress and upcoming','الجلسات الجارية والقادمة'],[true,'History','السجل']]){
+   const group=items.filter((_,i)=>['completed','cancelled'].includes(sessions[i].phase)===historic);
+   if(group.length){const heading=document.createElement('h2');heading.textContent=t(en,ar);list.append(heading,...group);}
+  }
+ }
  if(offset||sessions.length===50){
   const pages=document.createElement('div');pages.className='actions';
   function page(en,ar,next){const b=document.createElement('button');b.type='button';b.textContent=t(en,ar);b.onclick=()=>{dashboardOffset=next;render();};pages.append(b);}
@@ -389,6 +445,7 @@ async function render(){
  if(route==='settings')preferencesPage();else if(route==='')home();else if(['how','faq','terms','privacy','contact'].includes(route))info(route);
  else if(['register','login','recover','reset'].includes(route))auth(route);else if(route==='profile')myProfile();
  else if(route==='watch'||route==='join')locate(route);else if(route==='dashboard')await dashboard(id);
+ else if(/^quick\/(live|knockout)$/.test(route)){if(requireUser(route))await quickSetup(route.split('/')[1]);}
  else if(route==='create'){if(requireUser(route))chooseMode();}
  else if(route==='live-create'||route.startsWith('live-create/')){if(!requireUser(route))return;if(!modeInfo().live.enabled)throw Error(t('New live sessions are disabled.','إنشاء مسابقات مباشرة متوقف.'));
  const {mountLiveBuilder}=await import('./live-builder.js');if(id===serial){const fn=await mountLiveBuilder(ctx,route);if(id===serial)cleanup=fn;else if(typeof fn==='function')fn();}}

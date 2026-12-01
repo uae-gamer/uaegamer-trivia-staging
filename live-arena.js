@@ -299,7 +299,8 @@ export async function mountLiveArena(ctx,route){
   stage.append(opts);
   if(interactive){
    if(settings().submission==='manual'){
-    lock=action(busy?t('Submitting…','جارٍ التثبيت…'):t('Lock answer','تثبيت الإجابة'),submitAnswer,'primary');lock.disabled=busy||failed||!chosen||seconds()<=0;stage.append(lock);
+    const selected=q.options?.find(o=>o.id===chosen),i=q.options?.indexOf(selected);const suffix=selected?' · '+letters[lang==='ar'?'ar':'en'][i]+(shared?'':' · '+bilingual(selected,qlang)):'';
+    lock=action(busy?t('Submitting…','جارٍ التثبيت…'):t('Lock answer','تثبيت الإجابة')+suffix,submitAnswer,'primary');lock.disabled=busy||failed||!chosen||seconds()<=0;stage.append(node('div','answer-tray',lock));
     if(chosen&&!busy)stage.append(node('small','',t('Selected · press Lock answer to submit','تم الاختيار · اضغط تثبيت الإجابة للإرسال')));
    }else stage.append(node('small','',busy?t('Submitting…','جارٍ التثبيت…'):t('Selecting an option immediately locks your answer.','اختيار أي خيار يثبّت إجابتك فوراً.')));
   }
@@ -314,6 +315,7 @@ export async function mountLiveArena(ctx,route){
   const s=settings(),panel=section(t('Quiz lobby','ردهة المسابقة'));
   panel.append(node('div','ar-meta',badge(s.participation==='team'?t('Teams','الفرق'):t('Individuals','الأفراد')),
    badge(state.lobby_locked?t('Lobby locked','الردهة مغلقة'):t('Lobby open','الردهة مفتوحة'))));
+  if(play&&s.submission==='instant')panel.append(node('p','lq-status',t('Tap once to submit. Your first answer is final.','اضغط مرة واحدة للإرسال. إجابتك الأولى نهائية.')));
   if(host||watch){
    const box=node('div','lq-qr');try{box.append(qrCanvas(urlFor('play'),t('Scan to join','امسح الرمز للانضمام')));}catch{/* text/code path works in embedded browsers */}
    box.append(node('div','',node('p','',t('Join code','رمز الانضمام')),dirText(code,'strong','lq-join-code')));panel.append(box);
@@ -402,6 +404,10 @@ export async function mountLiveArena(ctx,route){
   area.dataset.phase=state.phase;area.dataset.motion=String(settings().animations!==false&&ctx.settings?.animations!==false);
   const info=node('div','',node('p','ar-kicker',label()+' · '+(host?t('Host','المضيف'):watch?t('Spectator','الجمهور'):t('Participant','المشارك'))+' · '+code),dirText(state.name,'h1'));
   const tools=node('div','ar-tools',net,action(t('Display & sound','الشاشة والصوت'),prefs));
+  if(watch){
+      const toggle=action(area.dataset.tv==='on'?t('Standard display','العرض العادي'):t('TV presentation','عرض التلفاز'),()=>{area.dataset.tv=area.dataset.tv==='on'?'off':'on';render();});
+      toggle.setAttribute('aria-pressed',String(area.dataset.tv==='on'));tools.append(toggle);
+    }
   if(watch&&(area.requestFullscreen||area.webkitRequestFullscreen))tools.append(action(t('Fullscreen','ملء الشاشة'),async()=>{if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen());else await (area.requestFullscreen?area.requestFullscreen():area.webkitRequestFullscreen());}));
   if(host){
    tools.append(action(t('Join QR','رمز الانضمام'),()=>share(t('Participant invitation','دعوة المشارك'),urlFor('play'))));
@@ -420,6 +426,8 @@ export async function mountLiveArena(ctx,route){
    case play&&me?.status==='removed': main.append(section(t('Removed from this session','تمت إزالتك من الجلسة')));break;
    case state.phase==='lobby':main.append(lobby());break;
    case state.phase==='completed':
+    {const winners=(state.leaderboard?.length?state.leaderboard:state.podium||[]).filter(x=>x.rank===1);
+     if(winners.length)main.append(section(winners.length>1?t('Joint first place','تعادل في المركز الأول'):t('Winner','الفائز'),dirText(winners.map(x=>x.name).join(t(' and ',' و')),'h2','ar-prompt'),badge(n(winners[0].score)+' '+t('points','نقطة'))));}
     main.append(rankList(state.podium||[],phaseLabel('completed'),true));
     if(state.leaderboard?.length)main.append(rankList(state.leaderboard,phaseLabel('leaderboard')));
     if(play&&state.personal_results)main.append(personal());
@@ -431,7 +439,11 @@ export async function mountLiveArena(ctx,route){
     main.append(gameplay());
     if(state.phase==='revealed')main.append(resultBlock());
   }
-  if(host)layout.append(controls());
+  if(host){
+   const panel=controls(),ops=panel.querySelector('.ar-actions');
+   if(ops)main.prepend(node('section','host-bar',node('strong','',phaseLabel(state.phase)),ops));
+   layout.append(panel);
+  }
   content.replaceChildren(top,layout);liveNet();
   for(const d of content.querySelectorAll('details'))if(opened.has(d.firstElementChild?.textContent+'|'+(d.closest('.lq-member')?.querySelector('bdi')?.textContent||'')))d.open=true;
   if(focused&&!modal?.open){const b=[...content.querySelectorAll('button')].find(x=>!x.disabled&&(x.getAttribute('aria-label')||x.textContent)===focused);b?.focus({preventScroll:true});}

@@ -375,6 +375,10 @@ export async function mountArena(ctx, route) {
       stage.append(grid);
     }
   }
+  function lockLabel(options,language){
+    const i=options.findIndex(o=>o.id===choice);
+    return t('Lock answer','تثبيت الإجابة')+(i<0?'':' · '+(ar?['أ','ب','ج','د','هـ','و'][i]:String.fromCharCode(65+i))+' · '+localized(options[i],language));
+  }
   function question(stage,p,canPlay) {
     const q=state.question, language=state.settings?.language || ctx.lang;
     if(!q)return;
@@ -414,7 +418,7 @@ export async function mountArena(ctx, route) {
           if(alive()&&state.version===args.p_version&&choice===args.p_answer&&phase()==='active')report(err);
         });
         for(const item of grid.children)item.setAttribute('aria-pressed',String(item===el));
-        if(lockEl)lockEl.disabled=false;
+        if(lockEl){lockEl.disabled=false;lockEl.textContent=lockLabel(opts,language);}
       };}
       else if(chosen && p==='locked')el.append(node('strong','ar-result-label',t('Locked','مثبتة')));
       grid.append(el);
@@ -422,14 +426,12 @@ export async function mountArena(ctx, route) {
     stage.append(grid);
     if(choose){
       const expected=state.version;
-      lockEl=actionButton(t('Lock answer','ثبّت الإجابة'),()=>{
+      lockEl=actionButton(lockLabel(opts,language),()=>{
         const answer=choice, selected=opts.find(o=>o.id===answer);
         if(!selected||phase()!=='active')return;
-        confirmAction(t('Lock this answer?','هل تريد تثبيت هذه الإجابة؟'),
-          localized(selected,language)+' · '+t('Your answer becomes final.','ستصبح إجابتك نهائية.'),
-          ()=>command('lock',{answer},expected),'primary');
+        return command('lock',{answer},expected);
       },'primary');
-      lockEl.disabled=!choice;stage.append(lockEl);
+      lockEl.disabled=!choice;stage.append(node('div','answer-tray',lockEl));
     } else if(['locked','expired'].includes(p))stage.append(node('p','ar-banner',t('Waiting for the manager to reveal the answer.','في انتظار كشف المدير عن الإجابة.')));
     if(p==='revealed'){
       const correct=state.selected!=null && state.selected===state.correct;
@@ -445,6 +447,8 @@ export async function mountArena(ctx, route) {
     else if(p==='completed'){
       stage.classList.add('ar-finish');
       stage.append(node('p','ar-kicker',t('Tournament champion','بطل البطولة')),node('h2','',teamName(state.champion)));
+      const final=(state.matches||[]).filter(x=>x.winner===state.champion&&x.a&&x.b&&x.kind!=='bronze').sort((a,b)=>b.round_no-a.round_no)[0];
+      if(final)stage.append(node('p','result-score',teamName(final.a)+' '+number(final.score_a)+' · '+number(final.score_b)+' '+teamName(final.b)));
     }else{
       stage.append(node('h2','ar-prompt',phaseName(p)));
       if(['category','card'].includes(p)){
@@ -707,6 +711,10 @@ export async function mountArena(ctx, route) {
     netEl=node('span','ar-connection');netEl.setAttribute('role','status');
     top.append(node('div','',node('p','ar-kicker',caption+' · '+code),node('h1','',state.name)),tools);
     tools.append(netEl,actionButton(t('Display & sound','الشاشة والصوت'),preferences));
+    if(mode==='watch'){
+      const toggle=actionButton(frame.dataset.tv==='on'?t('Standard display','العرض العادي'):t('TV presentation','عرض التلفاز'),()=>{frame.dataset.tv=frame.dataset.tv==='on'?'off':'on';render();});
+      toggle.setAttribute('aria-pressed',String(frame.dataset.tv==='on'));tools.append(toggle);
+    }
     if(frame.requestFullscreen||frame.webkitRequestFullscreen){
       tools.append(actionButton(t('Fullscreen','ملء الشاشة'),async()=>{
         if(document.fullscreenElement)await document.exitFullscreen();
@@ -727,7 +735,16 @@ export async function mountArena(ctx, route) {
         actionButton(t('View report & export','عرض التقرير وتصديره'),results)),logs());
       layout.append(rail);
     }
-    primary.append(mode==='watch'?spectatorBracket(state,t,number):bracket());
+    if(mode==='manager'){
+      const controls=layout.querySelector('.ar-rail .ar-actions');
+      if(controls){const bar=node('section','host-bar',node('strong','',(p==='active'?t('Waiting for answer lock','بانتظار تثبيت الإجابة'):phaseName(p))+(state.active_team?' · '+teamName(state.active_team):'')),controls);primary.prepend(bar);}
+    }
+    if(mode==='watch'){
+      const tree=spectatorBracket(state,t,number);
+      if(['match_ready','lobby'].includes(p))primary.prepend(tree);
+      else if(p==='completed')primary.append(tree);
+      else primary.append(node('details','tv-bracket',node('summary','',t('View tournament bracket','عرض مخطط البطولة')),tree));
+    }else primary.append(bracket());
     if(p==='completed' && state.champion){
       const standings=node('ol','ar-list');
       for(const r of state.standings||[])standings.append(node('li','',r.name+' · '+(r.place!=null?t('Place','المركز')+' '+number(r.place):textFor(labels,r.status))));
