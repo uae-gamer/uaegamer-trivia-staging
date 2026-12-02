@@ -1,3 +1,5 @@
+import {colorPicker} from './team-colors.js';
+import {spectatorFit} from './spectator-fit.js';
 import {countdownCue,answerProgress} from './arena-tools.js';
 import {node,button,qrCanvas,soundboard,safeColor} from './arena-tools.js';
 import {resolveQuestionMedia} from './question-media.mjs';
@@ -59,9 +61,10 @@ export async function mountLiveArena(ctx,route){
  const audio=soundboard({defaultOn:ctx.settings?.autoEffects!==false,allowed:()=>ctx.settings?.sound!==false && settings().sound!==false,signal:scope.signal});
  audio.volume=Number(read('trivia:live:volume')??0.22);
  const alive=()=>!closed&&!ctx.signal?.aborted&&area.isConnected;
+ const screen=watch?spectatorFit(area,content,scope.signal):null;
  function stop(){if(closed)return;closed=true;scope.abort();clearInterval(timer);clearTimeout(poll);clearTimeout(debounce);audio.stop();if(channel)void sdk.removeChannel(channel);if(modal?.open)modal.close();}
  ctx.signal?.addEventListener('abort',stop,{once:true});
- const errors=[
+ const errors=[[/COLOR_TAKEN|assigned_color/i,'That color has just been taken. Choose another.','اختير هذا اللون للتو. اختر لوناً آخر.'],
   [/DEVICE_UNAVAILABLE|device required|device revoked|invalid device|invalid token/i,'Device access expired or was revoked. Ask the host for a recovery link.','انتهى تصريح الجهاز أو أُلغِي. اطلب رابط استعادة من المضيف.'],
   [/[a-z]*(duplicate|taken)|name.*(exists|use)|unique constraint/i,'That name is already in this quiz. Choose another.','هذا الاسم مستخدم في المسابقة. اختر اسماً آخر.'],
   [/nickname|invalid.name|invalid.player|name.length/i,'Use a valid, distinct name and try again.','أدخل اسماً مميزاً وصالحاً ثم أعد المحاولة.'],
@@ -116,9 +119,9 @@ export async function mountLiveArena(ctx,route){
   const name=input(form,isTeam?t('Team name','اسم الفريق'):t('Nickname','الاسم المستعار'),'text',joinDraft.name,{maxlength:'32',required:'',autocomplete:'off',dir:'auto'});
   name.oninput=()=>{joinDraft.name=name.value;};
   const icon=node('select','quiz-icon');for(const a of (basic?['']:avatarChoices)){const opt=node('option','',a||t('No avatar','بدون صورة'));opt.value=a;icon.append(opt);}icon.value=joinDraft.avatar;icon.onchange=()=>{joinDraft.avatar=icon.value;};
-  if(!basic)form.append(node('label','ar-field',t('Avatar','الرمز'),icon));const color=input(form,t('Color','اللون'),'color',joinDraft.color);color.oninput=()=>{joinDraft.color=color.value;};
+  if(!basic)form.append(node('label','ar-field',t('Avatar','الرمز'),icon));const color=colorPicker(form,t('Color','اللون'),joinDraft.color,state?.taken_colors||[],t);color.onchange=()=>{joinDraft.color=color.value;};
   const btn=button(t('Join quiz','انضم إلى المسابقة'),()=>{},'primary');btn.type='submit';btn.disabled=state.lobby_locked===true||['completed','cancelled'].includes(state.phase);
-  form.append(btn);form.onsubmit=async e=>{e.preventDefault();if(btn.disabled||busy)return;btn.disabled=true;busy=true;notice.textContent='';try{await identify('live_join',{p_code:code,p_name:name.value.trim(),p_avatar:icon.value,p_color:color.value});}catch(err){report(err);}finally{busy=false;if(alive()){btn.disabled=false;render();}}};
+  form.append(btn);form.onsubmit=async e=>{e.preventDefault();if(btn.disabled||busy)return;btn.disabled=true;busy=true;notice.textContent='';try{await identify('live_join',{p_code:code,p_name:name.value.trim(),p_avatar:icon.value,p_color:color.value});}catch(err){if(/COLOR_TAKEN|assigned_color/i.test(String(err.message)))await refresh();report(err);}finally{busy=false;if(alive()){btn.disabled=false;render();}}};
   return section(isTeam?t('Join as a team','انضم كفريق'):t('Join the quiz','الانضمام للمسابقة'),form);
  }
  function schedule(){
@@ -157,6 +160,7 @@ export async function mountLiveArena(ctx,route){
    if(host&&!response?.manager)throw Error('manager required');
    if(!response?.id)throw Error('session unavailable');
    if(state&&response.version<state.version)return;
+   if(response.correct==null)response.selections=[];
    const old=state;state=response;
    if(!play||state.me&&state.me.status!=='removed')ctx.rememberGame?.(prefix+'/'+code,state);
    const stamp=Date.parse(state.now);
@@ -171,7 +175,7 @@ export async function mountLiveArena(ctx,route){
    }else if(old&&state.phase==='lobby'&&state.participants?.length>old.participants?.length)audio.play('category');
    if(old?.me?.rank&&self?.rank&&self.rank<old.me.rank)audio.play('victory');
    failed=false;liveNet();listen();
-   const digest=JSON.stringify([state.version,state.phase,state.submitted,state.selections,state.eligible,state.me,state.can_answer,state.participants,state.leaderboard,state.podium,state.lobby_locked,!!device]);
+   const digest=JSON.stringify([state.version,state.phase,state.submitted,state.selections,state.eligible,state.taken_colors,state.me,state.can_answer,state.participants,state.leaderboard,state.podium,state.lobby_locked,!!device]);
    if(digest!==latestDigest){latestDigest=digest;render();}
    tick();
    if(play&&device&&Date.now()-lastSeen>43000){lastSeen=Date.now();void call('live_seen',{p_code:code,p_device:device}).catch(()=>{});}
@@ -408,7 +412,7 @@ export async function mountLiveArena(ctx,route){
       const toggle=action(area.dataset.tv==='on'?t('Standard display','العرض العادي'):t('TV presentation','عرض التلفاز'),()=>{area.dataset.tv=area.dataset.tv==='on'?'off':'on';render();});
       toggle.setAttribute('aria-pressed',String(area.dataset.tv==='on'));tools.append(toggle);
     }
-  if(watch&&(area.requestFullscreen||area.webkitRequestFullscreen))tools.append(action(t('Fullscreen','ملء الشاشة'),async()=>{if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen());else await (area.requestFullscreen?area.requestFullscreen():area.webkitRequestFullscreen());}));
+  if(screen)tools.append(action(screen.active()?t('Exit fullscreen','إنهاء ملء الشاشة'):t('Fullscreen','ملء الشاشة'),async()=>{await screen.toggle();render();}));
   if(host){
    tools.append(action(t('Join QR','رمز الانضمام'),()=>share(t('Participant invitation','دعوة المشارك'),urlFor('play'))));
    if(settings().spectators!==false)tools.append(action(t('Spectator QR','رمز الجمهور'),()=>share(t('Spectator invitation','دعوة الجمهور'),urlFor('watch'))),action(t('Spectator screen','شاشة الجمهور'),()=>window.open(urlFor('watch'),'_blank','noopener,noreferrer')));
@@ -444,7 +448,7 @@ export async function mountLiveArena(ctx,route){
    if(ops)main.prepend(node('section','host-bar',node('strong','',phaseLabel(state.phase)),ops));
    layout.append(panel);
   }
-  content.replaceChildren(top,layout);liveNet();
+  content.replaceChildren(top,layout);screen?.queue();liveNet();
   for(const d of content.querySelectorAll('details'))if(opened.has(d.firstElementChild?.textContent+'|'+(d.closest('.lq-member')?.querySelector('bdi')?.textContent||'')))d.open=true;
   if(focused&&!modal?.open){const b=[...content.querySelectorAll('button')].find(x=>!x.disabled&&(x.getAttribute('aria-label')||x.textContent)===focused);b?.focus({preventScroll:true});}
   const phase=phaseLabel(state.phase);if(announce.textContent!==phase)announce.textContent=phase;

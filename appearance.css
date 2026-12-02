@@ -345,10 +345,6 @@ html body #content .arena :is(.ar-option,.lq-answer):is([aria-pressed=true],[dat
 .tb-team {display:flex;align-items:baseline;gap:.5rem;padding-block:.2rem}
 .tb-team bdi {flex:1;overflow-wrap:anywhere}.tb-team strong {font-variant-numeric:tabular-nums}
 html body #content .tb-match[data-live=true] {border:3px solid var(--a-brand)!important}
-.tb-tree[data-fixed=true] .tb-round:not(:last-child) .tb-slot::after {content:"";position:absolute;inset-inline-start:100%;width:.75rem;height:50%;border-inline-end:1px solid var(--a-line);pointer-events:none}
-.tb-tree[data-fixed=true] .tb-round:not(:last-child) .tb-slot:nth-child(odd)::after {top:50%;border-block-start:1px solid var(--a-line)}
-.tb-tree[data-fixed=true] .tb-round:not(:last-child) .tb-slot:nth-child(even)::after {bottom:50%;border-block-end:1px solid var(--a-line)}
-.tb-tree[data-fixed=true] .tb-round:not(:first-child) .tb-slot::before {content:"";position:absolute;inset-inline-end:100%;width:.75rem;border-block-start:1px solid var(--a-line)}
 .tb-bronze {max-width:24rem}.tb-bronze h3 {margin-bottom:.5rem}
 html body #content .arena :is(.ar-option,.lq-answer)[data-picked=true]:is([data-result=correct],[data-correct=true]) {
   border-inline-start:7px solid #e68a24!important;
@@ -398,3 +394,29 @@ html[data-emoji="quiz-mono"] :is(.marker,.quiz-icon) {filter:grayscale(1)}
 @media(prefers-reduced-motion:no-preference){.arena[data-motion=true][data-phase=revealed] .ar-explanation{animation:ar-crown .28s ease-out}}
 
 @media(max-width:40rem){#content .game-entry input,#content .game-entry button{width:100%}.host-bar .ar-actions{gap:.35rem}.host-bar button{min-height:2.75rem}}
+
+.tb-mirrored {align-items:stretch}
+.tb-mirrored .tb-round{flex-basis:clamp(9rem,12vw,13rem)}
+.tb-tree.tb-mirrored[data-fixed=true] .tb-round .tb-slot::after,
+.tb-tree.tb-mirrored[data-fixed=true] .tb-round .tb-slot::before{content:none}
+.tb-tree.tb-mirrored[data-fixed=true] .tb-round:not([data-side=center]) .tb-slot::after{
+ content:"";position:absolute;inset:auto;inset-inline-start:100%;top:50%;height:50%;width:.75rem;border:0;border-block-start:1px solid var(--a-line);border-inline-end:1px solid var(--a-line)}
+.tb-tree.tb-mirrored[data-fixed=true] .tb-round[data-side=right] .tb-slot::after{inset-inline:auto 100%;border-inline-end:0;border-inline-start:1px solid var(--a-line)}
+.tb-tree.tb-mirrored[data-fixed=true] .tb-round:not([data-side=center]) .tb-slot:nth-child(even)::after{top:0;border-block:0;border-block-end:1px solid var(--a-line)}
+.tb-tree.tb-mirrored[data-fixed=true] .tb-round:not([data-side=center]) .tb-slot:only-child::after{height:0;width:1.5rem}
+.tb-tree.tb-mirrored[data-fixed=true] .tb-round:not(:first-child):not(:last-child):not([data-side=center]) .tb-slot::before{content:"";position:absolute;inset-inline-end:100%;width:.75rem;border-top:1px solid var(--a-line)}
+.tb-tree.tb-mirrored[data-fixed=true] .tb-round[data-side=right]:not(:last-child):not(:first-child):not([data-side=center]) .tb-slot::before{inset-inline:auto;inset-inline-start:100%}
+.arena.fit-screen,.arena.screen-expanded{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;max-width:none!important;max-height:none!important;padding:0!important;border:0;overflow:hidden!important;z-index:9999}
+.arena.fit-screen>div:first-child{position:absolute;top:0;left:50%;width:100%;transform-origin:top center;padding:.5rem}
+.arena.fit-screen .tb-scroll{overflow:visible}
+.arena.fit-screen .tb-mirrored .tb-round{min-width:0;flex:1 1 0}
+.arena.fit-screen .tb-team{flex-wrap:wrap}
+.arena.fit-screen .tb-team bdi{overflow-wrap:anywhere}
+.arena.fit-screen>.ar-error:not(:empty){position:absolute;bottom:0;inset-inline:0;background:var(--a-panel)}
+.arena.fit-screen .ar-error:empty{display:none}
+.arena.fit-screen .tb-roster{gap:.25rem}
+.arena.fit-screen .tb-slot{padding-block:.1rem}
+.arena.fit-screen .tb-match{padding:.25rem}
+.arena.fit-screen .tb-mirrored .tb-round{gap:.2rem}
+.arena.fit-screen .tb-mirrored h3{font-size:.9em}
+.arena.fit-screen .tb-mirrored .tb-team{gap:.15rem}

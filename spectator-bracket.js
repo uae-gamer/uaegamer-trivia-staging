@@ -50,12 +50,22 @@ export function spectatorBracket(state,t,number){
  }
  const scroll=node('div','tb-scroll');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label',title);
  const tree=node('div','tb-tree');tree.dataset.fixed=String(fixed);
- for(const [round,items] of rounds){
-  const stage=items.length===1?t('Final','النهائي'):items.length===2?t('Semifinals','نصف النهائي'):t('Round ','الجولة ')+number(round);
+ const ordered=[...rounds].sort(([a],[b])=>a-b);
+ const left=[],right=[];let center;
+ function column(stage,items,side){
   const slots=node('div','tb-slots');
   for(const m of items)slots.append(node('div','tb-slot',card(m)));
-  tree.append(node('section','tb-round',node('h3','',stage),slots));
+  const col=node('section','tb-round',node('h3','',stage),slots);col.dataset.side=side;return col;
  }
+ for(const [round,items] of ordered){
+  items.sort((a,b)=>a.slot_no-b.slot_no);
+  const stage=items.length===1?t('Final','النهائي'):items.length===2?t('Semifinals','نصف النهائي'):t('Round ','الجولة ')+number(round);
+  if(items.length===1){center=column(stage,items,'center');continue;}
+  const half=Math.ceil(items.length/2);
+  left.push(column(stage,items.slice(0,half),'left'));right.unshift(column(stage,items.slice(half),'right'));
+ }
+ tree.classList.add('tb-mirrored');
+ tree.append(...left,center||node('section','tb-round tb-future',node('h3','',t('Next draw','القرعة التالية'))),...right);
  scroll.append(tree);panel.append(scroll);
  if(!fixed&&!['completed','cancelled'].includes(state.phase))panel.append(node('p','ar-sub',t('The next round is drawn after this round finishes.','تُجرى قرعة الجولة التالية بعد اكتمال هذه الجولة.')));
  for(const m of bronze)panel.append(node('section','tb-bronze',node('h3','',t('Third-place playoff','مباراة المركز الثالث')),card(m)));
