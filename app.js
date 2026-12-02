@@ -1,3 +1,45 @@
+// The popup is rendered in the page so native option rendering cannot erase identity colors.
+customElements.define('game-color-picker',class extends HTMLElement {
+ connectedCallback(){
+  const select=this.querySelector('select');
+  if(!select||this.querySelector('details'))return;
+  const details=document.createElement('details'),summary=document.createElement('summary');
+  const grid=document.createElement('div');grid.className='identity-colors';
+  const label=select.getAttribute('aria-label')||'';
+  function swatch(color){
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+   const circle=document.createElementNS(svg.namespaceURI,'circle');
+   circle.setAttribute('cx','12');circle.setAttribute('cy','12');circle.setAttribute('r','10');
+   circle.setAttribute('fill',color);circle.setAttribute('stroke','currentColor');svg.append(circle);return svg;
+  }
+  const update=()=>{
+   const option=select.selectedOptions[0];
+   summary.replaceChildren();
+   if(option)summary.append(swatch(option.value),String(option.index+1));
+   else summary.textContent=label;
+   summary.setAttribute('aria-label',[label,option?.textContent].filter(Boolean).join(' · '));
+  };
+  function populate(){
+   if(!details.open)return;
+   grid.replaceChildren();
+   for(const option of select.options){
+    const button=document.createElement('button');button.type='button';button.disabled=option.disabled;
+    button.setAttribute('aria-pressed',String(option.selected));button.setAttribute('aria-label',option.textContent);
+    button.title=option.textContent;button.append(swatch(option.value),String(option.index+1));
+    button.onclick=()=>{
+     select.value=option.value;details.open=false;update();summary.focus();
+     select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    grid.append(button);
+   }
+  }
+  details.addEventListener('toggle',populate);
+  details.addEventListener('keydown',e=>{if(e.key==='Escape'){details.open=false;summary.focus();e.stopPropagation();}});
+  select.addEventListener('change',update);select.hidden=true;
+  details.append(summary,grid);this.append(details);update();
+ }
+});
 const root=document.querySelector('#content'), head=document.querySelector('#masthead'), foot=document.querySelector('#foot');
 const defaults={siteName:'UAEGamer',siteNameAr:'يو أي إي جيمر',logoMode:'text',defaultLanguage:'en',defaultDuration:60,defaultQuestions:5,minTeams:2,maxTeams:32,registrationOpen:true,allowSpectators:true,privateBanks:true,sound:true,animations:true};
 let settings={...defaults,...window.triviaSavedAppearance}, lang=localStorage.getItem('trivia:language')||'en', theme=localStorage.getItem('trivia:theme')||'dark', sdk=null,user=null,profile=null,serial=0,controller=null,cleanup=null,activeRoute='',recovery=false;
@@ -260,7 +302,7 @@ function wizard(catalog,edit=false){
  const toggle=(name,en,ar)=>'<label class="check"><input name="'+name+'" type="checkbox" '+(r[name]?'checked':'')+'>'+t(en,ar)+'</label>';
  const multi=(name,en,ar,items)=>'<fieldset class="choice-set full"><legend>'+t(en,ar)+'</legend><div class="chipset">'+items.map(([v,l])=>'<label class="check"><input type="checkbox" name="'+name+'" value="'+esc(v)+'" '+(r[name].includes(v)?'checked':'')+'>'+esc(l)+'</label>').join('')+'</div></fieldset>';
  const required=2*r.questions*(d.teams.length-1+Number(r.thirdPlace&&d.teams.length>=4)),reserve=Math.ceil(required*1.3);
- const teamLines=d.teams.map((a,i)=>'<div class="team-line"><select aria-label="'+t('Team color','لون الفريق')+' '+(i+1)+'" data-team="'+i+'" data-field="color" style="border-inline-start:1rem solid '+esc(a.color)+'">'+palette.map((c,n)=>'<option value="'+c+'" '+(a.color===c?'selected':d.teams.some(x=>x.color===c)?'disabled':'')+' style="background-color:'+c+'">'+t('Color ','اللون ')+(n+1)+' · '+c+'</option>').join('')+'</select><input aria-label="'+t('Team name','اسم الفريق')+' '+(i+1)+'" data-team="'+i+'" data-field="name" required maxlength="60" placeholder="'+t('Team','الفريق')+' '+(i+1)+'" value="'+esc(a.name)+'">'+btn('Remove','حذف','data-remove="'+i+'" '+(d.teams.length<=settings.minTeams?'disabled':''),'danger')+'</div>').join('');
+ const teamLines=d.teams.map((a,i)=>'<div class="team-line"><game-color-picker><select aria-label="'+t('Team color','لون الفريق')+' '+(i+1)+'" data-team="'+i+'" data-field="color">'+palette.map((c,n)=>'<option value="'+c+'" '+(a.color===c?'selected':d.teams.some(x=>x.color===c)?'disabled':'')+'>'+t('Color ','اللون ')+(n+1)+' · '+c+'</option>').join('')+'</select></game-color-picker><input aria-label="'+t('Team name','اسم الفريق')+' '+(i+1)+'" data-team="'+i+'" data-field="name" required maxlength="60" placeholder="'+t('Team','الفريق')+' '+(i+1)+'" value="'+esc(a.name)+'">'+btn('Remove','حذف','data-remove="'+i+'" '+(d.teams.length<=settings.minTeams?'disabled':''),'danger')+'</div>').join('');
  const stage0=field('title','Tournament name','اسم البطولة','text','required maxlength="90" value="'+esc(d.name)+'"')+'<h3>'+t('Teams','الفرق')+' ('+d.teams.length+')</h3><div class="items">'+teamLines+'</div>'+btn('Add team','إضافة فريق','id="add-team" '+(d.teams.length>=settings.maxTeams?'disabled':''));
  const stage1='<div class="form-grid">'+select('format','Knockout format','نظام خروج المغلوب',[['standard',t('Standard bracket','الجدول الثابت')],['round',t('Random pairs each round','قرعة لكل جولة')]])+select('language','Question language','لغة الأسئلة',[['en','English'],['ar','العربية']])+numeric('questions','Questions per team','أسئلة كل فريق',settings.minQuestions||1,settings.maxQuestions||20)+numeric('duration','Seconds per question','ثواني كل سؤال',settings.minDuration||5,settings.maxDuration||300)+numeric('correctPoints','Points for a correct answer','نقاط الإجابة الصحيحة',1,10)+numeric('wrongPoints','Points for an incorrect answer','نقاط الإجابة الخاطئة',-10,0)+numeric('cards','Mystery cards per draw','بطاقات السؤال في كل سحب',1,20)+'</div><div class="form-grid">'+toggle('earlyVictory','Allow early victory','السماح بالفوز المبكر')+toggle('thirdPlace','Third-place match','مباراة المركز الثالث')+(settings.allowSpectators!==false?toggle('spectators','Allow spectators','السماح بالمشاهدين'):'')+toggle('shuffleOptions','Randomize answer order','خلط ترتيب الخيارات')+toggle('sound','Sound effects','مؤثرات صوتية')+'</div><p class="lead">'+t('Leave a group unchecked to include all available choices.','اترك المجموعة دون تحديد لتشمل جميع الخيارات المتاحة.')+'</p>'+multi('banks','Question banks','بنوك الأسئلة',banks.map(c=>[c.bank_id,c.bank]))+multi('categories','Categories','الفئات',cats.map(c=>[c.category,langCat(c)]))+multi('difficulties','Difficulty','الصعوبة',diffs.map(([v,e,a])=>[v,t(e,a)]));
  const stage2='<h2>'+esc(d.name)+'</h2><p>'+d.teams.map(a=>esc(a.name)).join(t(' · ','، '))+'</p><div class="panel"><h3>'+t('Question capacity','رصيد الأسئلة')+'</h3><p>'+t('Available after filters','المتاح بعد تطبيق التصفية')+' <strong>'+tally()+'</strong></p><p>'+t('Regular play requires','الحد الأدنى للعب الأساسي')+' <strong>'+required+'</strong> · '+t('Recommended with reserve','الموصى به مع الاحتياطي')+' <strong>'+reserve+'</strong></p><p class="muted">'+(tally()<required?t('Add questions, broaden the filters or reduce the questions per team.','أضف أسئلة أو وسّع الاختيارات أو قلّل عدد أسئلة كل فريق.'):tally()<reserve?t('The reserve is below 30%. Skips and sudden death may exhaust the bank.','الاحتياطي أقل من ٣٠٪. قد ينفد الرصيد عند التخطي أو كسر التعادل.'):t('Sudden death has no fixed question limit. Overlapping banks can reduce the unique count at start.','لا يوجد حد ثابت لأسئلة كسر التعادل. قد يقل العدد الفريد عند البدء إذا تكررت الأسئلة بين البنوك.'))+'</p></div><p>'+t('Format','النظام')+' · '+(r.format==='standard'?t('Standard bracket','جدول ثابت'):t('Random pairs','قرعة كل جولة'))+' · '+r.questions+' '+t('questions per team','أسئلة لكل فريق')+' · '+r.duration+' '+t('seconds','ثانية')+'</p>';
@@ -270,7 +312,7 @@ function wizard(catalog,edit=false){
  if(!edit)f.querySelector('#add-team').onclick=()=>{if(d.teams.length<settings.maxTeams)d.teams.push({name:'',color:palette.find(c=>!d.teams.some(x=>x.color===c)),icon:''});wizard(catalog,edit);root.querySelectorAll('[data-field=name]')[d.teams.length-1]?.focus();};
  f.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{if(d.teams.length>settings.minTeams)d.teams.splice(+b.dataset.remove,1);wizard(catalog,edit);});}
  function readRules(){if(step!==1)return;const v=new FormData(f);for(const n of ['format','language'])r[n]=v.get(n);for(const n of ['questions','duration','correctPoints','wrongPoints','cards'])r[n]=Number(v.get(n));for(const n of ['earlyVictory','thirdPlace','spectators','shuffleOptions','sound'])r[n]=v.has(n);for(const n of ['categories','difficulties','banks'])r[n]=v.getAll(n);}
- f.onchange=e=>{if(step===1)readRules();else if(e.target.dataset.field==='color'){const index=e.target.dataset.team;wizard(catalog,edit);root.querySelector('[data-team="'+index+'"][data-field=color]')?.focus();}};if(step)f.querySelector('#back').onclick=()=>{readRules();d.step--;wizard(catalog,edit);};
+ f.onchange=e=>{if(step===1)readRules();else if(e.target.dataset.field==='color'){const index=e.target.dataset.team;wizard(catalog,edit);root.querySelector('[data-team="'+index+'"][data-field=color]')?.parentElement.querySelector('summary')?.focus();}};if(step)f.querySelector('#back').onclick=()=>{readRules();d.step--;wizard(catalog,edit);};
  submit(f,async()=>{if(step===0){if(!d.name.trim()||d.teams.some(a=>!a.name.trim()))throw Error(t('Enter a tournament name and a name for every team.','أدخل اسماً للبطولة ولكل فريق.'));if(new Set(d.teams.map(a=>a.name.trim().toLocaleLowerCase())).size!==d.teams.length)throw Error(t('Use distinct team names.','استخدم اسماً مختلفاً لكل فريق.'));}
  if(step===1){readRules();if(r.thirdPlace&&d.teams.length<4)throw Error(t('Third-place play requires four or more teams.','تحتاج مباراة المركز الثالث إلى أربعة فرق على الأقل.'));}
  if(step<2){d.step++;wizard(catalog,edit);return;}

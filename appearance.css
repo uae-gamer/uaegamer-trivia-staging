@@ -420,3 +420,12 @@ html[data-emoji="quiz-mono"] :is(.marker,.quiz-icon) {filter:grayscale(1)}
 .arena.fit-screen .tb-mirrored .tb-round{gap:.2rem}
 .arena.fit-screen .tb-mirrored h3{font-size:.9em}
 .arena.fit-screen .tb-mirrored .tb-team{gap:.15rem}
+
+game-color-picker{display:block;min-width:0}
+game-color-picker select[hidden]{display:none!important}
+game-color-picker summary{cursor:pointer;border:1px solid var(--line);border-radius:.5rem;padding:.45rem;min-height:44px;box-sizing:border-box;white-space:nowrap}
+game-color-picker svg{width:1.5rem;height:1.5rem;vertical-align:middle;flex:none;margin-inline-end:.25rem}
+game-color-picker .identity-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(3.75rem,1fr));gap:.25rem;max-height:17rem;overflow:auto;padding:.35rem}
+game-color-picker .identity-colors button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:.2rem}
+game-color-picker button:disabled{opacity:.4}
+.team-line:has(game-color-picker details[open]) game-color-picker{grid-column:1/-1}
