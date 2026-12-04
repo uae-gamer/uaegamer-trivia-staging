@@ -1,7 +1,7 @@
-import {colorPicker,identityMark} from './team-colors.js';
+import {colorPicker,nameBadge} from './team-colors.js';
 import {spectatorFit} from './spectator-fit.js';
 import {countdownCue,answerProgress} from './arena-tools.js';
-import {celebrate,inviteActions,node,button,qrCanvas,soundboard,safeColor} from './arena-tools.js';
+import {celebrate,inviteActions,node,button,qrCanvas,soundboard} from './arena-tools.js';
 import {resolveQuestionMedia} from './question-media.mjs';
 
 const phases={
@@ -11,9 +11,7 @@ const phases={
  leaderboard:['Leaderboard','لوحة الترتيب'],completed:['Final podium','منصة التتويج'],
  suspended:['Quiz suspended','المسابقة معلّقة'],cancelled:['Quiz ended','أُنهِيت المسابقة']
 };
-const symbols=['▲','●','◆','■','★','⬟'];
 const letters={en:['A','B','C','D','E','F'],ar:['أ','ب','ج','د','هـ','و']};
-const avatarChoices=['','🌴','🦅','🐪','🌊','⭐','🏁','🦋','🚀'];
 const memory=new Map();
 function read(key){try{return localStorage.getItem(key)||memory.get(key)||null;}catch{return memory.get(key)||null;}}
 function write(key,value){if(value)memory.set(key,value);else memory.delete(key);try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key);}catch{/* Active tab retains its identity. */}}
@@ -21,7 +19,9 @@ function style(){if(!document.querySelector('link[data-live-arena]')){const css=
 function bilingual(item,key){if(!item)return '';if(typeof item==='string')return item;return item[key]||((item[key==='ar'?'en':'ar'])?((key==='ar'?'[English] ':'[العربية] ')+item[key==='ar'?'en':'ar']):'');}
 function dirText(text,tag='bdi',cls=''){const el=node(tag,cls,text||'');el.dir='auto';return el;}
 function withColor(row,person){
- if(person.color)row.prepend(identityMark(person.color));row.classList.add('identity-color');row.style.setProperty('--identity-color',safeColor(person.color));return row;
+ const label=Array.from(row.children).find(el=>el.tagName==='BDI');
+ if(label)label.replaceWith(nameBadge(label.textContent,person.color));
+ return row;
 }
 function linkTo(route){const url=new URL(location.href);url.search='';url.hash='/'+route;return url.href;}
 
@@ -30,7 +30,6 @@ export async function mountLiveArena(ctx,route){
  const {root,t,rpc,sdk,lang}=ctx;
  const [prefix,rawCode,marker,rawTicket]=route.replace(/^#?\/?/,'').split('/');
  const view=prefix.replace('live-',''), code=(rawCode||'').toUpperCase();
- const basic=ctx.settings?.design==='basic';
  const host=view==='host', play=view==='play', watch=view==='watch';
  const area=node('section','arena live-quiz'), content=node('div','lq-sections');
  const notice=node('p','ar-error'),layer=node('div'),net=node('span','ar-connection');
@@ -56,7 +55,7 @@ export async function mountLiveArena(ctx,route){
  let previews=Promise.resolve();
  let chosen=null,questionKey='',clock=null,lock=null,selectedNumber=null,modal=null,lastWarning='';
  let fullRanks=false;
- let joinDraft={name:'',avatar:'',color:'#187c62'};
+ let joinDraft={name:'',color:'#187c62'};
  const own=state=>state?.me;
  const scope=new AbortController();
  const audio=soundboard({defaultOn:ctx.settings?.autoEffects!==false,allowed:()=>ctx.settings?.sound!==false && settings().sound!==false,signal:scope.signal});
@@ -120,10 +119,9 @@ export async function mountLiveArena(ctx,route){
   const form=node('form','lq-join');const isTeam=settings().participation==='team';
   const name=input(form,isTeam?t('Team name','اسم الفريق'):t('Nickname','الاسم المستعار'),'text',joinDraft.name,{maxlength:'32',required:'',autocomplete:'off',dir:'auto'});
   name.oninput=()=>{joinDraft.name=name.value;};
-  const icon=node('select','quiz-icon');for(const a of (basic?['']:avatarChoices)){const opt=node('option','',a||t('No avatar','بدون صورة'));opt.value=a;icon.append(opt);}icon.value=joinDraft.avatar;icon.onchange=()=>{joinDraft.avatar=icon.value;};
-  if(!basic)form.append(node('label','ar-field',t('Avatar','الرمز'),icon));const color=colorPicker(form,t('Color','اللون'),joinDraft.color,state?.taken_colors||[],t);color.onchange=()=>{joinDraft.color=color.value;};
+  const color=colorPicker(form,t('Color','اللون'),joinDraft.color,state?.taken_colors||[],t);color.onchange=()=>{joinDraft.color=color.value;};
   const btn=button(t('Join quiz','انضم إلى المسابقة'),()=>{},'primary');btn.type='submit';btn.disabled=state.lobby_locked===true||['completed','cancelled'].includes(state.phase);
-  form.append(btn);form.onsubmit=async e=>{e.preventDefault();if(btn.disabled||busy)return;btn.disabled=true;busy=true;notice.textContent='';try{await identify('live_join',{p_code:code,p_name:name.value.trim(),p_avatar:icon.value,p_color:color.value});}catch(err){if(/COLOR_TAKEN|assigned_color/i.test(String(err.message)))await refresh();report(err);}finally{busy=false;if(alive()){btn.disabled=false;render();}}};
+  form.append(btn);form.onsubmit=async e=>{e.preventDefault();if(btn.disabled||busy)return;btn.disabled=true;busy=true;notice.textContent='';try{await identify('live_join',{p_code:code,p_name:name.value.trim(),p_avatar:'',p_color:color.value});}catch(err){if(/COLOR_TAKEN|assigned_color/i.test(String(err.message)))await refresh();report(err);}finally{busy=false;if(alive()){btn.disabled=false;render();}}};
   return section(isTeam?t('Join as a team','انضم كفريق'):t('Join the quiz','الانضمام للمسابقة'),form);
  }
  function schedule(){
@@ -144,7 +142,7 @@ export async function mountLiveArena(ctx,route){
  function seconds(){return state?.phase==='paused'?Math.ceil(Number(state.remaining)||0):Math.max(0,Math.ceil((endTime()-clockNow())/1000));}
  function tick(){
   if(!alive()||!state)return;
-  const sec=seconds();if(clock&&Number.isFinite(sec)){clock.textContent=n(sec);clock.dataset.low=String(sec<=5);}
+  const sec=seconds();if(clock&&Number.isFinite(sec)){clock.textContent=n(sec);clock.dataset.low=String(sec<=10);}
   if(state.phase==='active'&&sec<=10&&sec>=0&&lastWarning!==state.question_id+':'+sec){lastWarning=state.question_id+':'+sec;audio.play(countdownCue(sec));}
   if(lock)lock.disabled=busy||failed||!chosen||sec<=0;
   const due=Number.isFinite(endTime())?endTime():Date.parse(state.ready_at);
@@ -202,9 +200,9 @@ export async function mountLiveArena(ctx,route){
   const list=node('ol','lq-list'),seen=new Map();
   for(const r of rows)seen.set(r.rank,(seen.get(r.rank)||0)+1);
   for(const r of rows){
-   const row=withColor(node('li','lq-rank'),r);row.dataset.rank=r.rank;
+   const row=node('li','lq-rank');row.dataset.rank=r.rank;
    const position=node('span','lq-mark',n(r.rank));position.setAttribute('aria-label',t('Rank ','المركز ')+n(r.rank));row.append(position);
-   if(!basic&&r.icon)row.append(node('span','quiz-icon',r.icon));row.append(dirText(r.name),node('strong','',n(r.score)+' '+t('pts','نقطة')));
+   row.append(nameBadge(r.name,r.color),node('strong','',n(r.score)+' '+t('pts','نقطة')));
    if(seen.get(r.rank)>1)row.append(badge(t('Shared rank','مركز مشترك')));
    if(r.movement)row.append(badge((r.movement>0?t('Up ','تقدّم '):t('Down ','تراجع '))+n(Math.abs(r.movement))));
    if(r.gap!=null)row.append(badge(t('Gap ','الفارق ')+n(r.gap)));
@@ -285,14 +283,14 @@ export async function mountLiveArena(ctx,route){
   if(!watch)stage.append(answerProgress(t,personal?chosen!=null||me.preview_choice!=null||me.locked:picks.length>0,
    personal?me.locked:state.eligible>0&&state.submitted===state.eligible,state.correct!=null));
   const shared=settings().display==='shared'&&play&&state.correct==null;
-  const question=shared?t('Choose the symbol shown on the shared screen','اختر رمز الإجابة المعروضة على الشاشة المشتركة'):bilingual(q,qlang);
+  const question=shared?t('Choose the letter shown on the shared screen','اختر حرف الإجابة المعروضة على الشاشة المشتركة'):bilingual(q,qlang);
   const prompt=dirText(question,'h2','ar-prompt');prompt.lang=shared?lang:qlang;stage.append(prompt);media(stage,q);
   const opts=node('div','lq-choices');opts.dataset.shared=String(shared);
   const interactive=play&&state.can_answer&&me?.eligible&&p==='active'&&!me.locked;
   (q.options||[]).forEach((o,i)=>{
    const display=bilingual(o,qlang);
    const tag=interactive?'button':'div',el=node(tag,'lq-answer');el.dataset.choice=String(i);
-   const symbol=node('span','lq-symbol',symbols[i],node('small','',letters[lang==='ar'?'ar':'en'][i]));symbol.setAttribute('aria-hidden','true');
+   const symbol=node('span','lq-symbol',letters[lang==='ar'?'ar':'en'][i]);symbol.setAttribute('aria-hidden','true');
    const optLabel=shared?t('Choice ','الخيار ')+letters[lang==='ar'?'ar':'en'][i]:display;
    el.append(symbol,dirText(optLabel,'span','ar-option-label'));el.setAttribute('aria-label',t('Choice ','الخيار ')+letters[lang==='ar'?'ar':'en'][i]+(shared?'':' · '+display));
    if(interactive){
@@ -334,11 +332,11 @@ export async function mountLiveArena(ctx,route){
   panel.append(node('p','',t('Players ready · ','المشاركون الجاهزون · ')+n(state.participant_count)+' / '+n(s.maximum)),
    node('p','',s.submission==='instant'?t('Instant submission · tap an answer to lock it.','إجابة فورية · اضغط الخيار لتثبيته.'):t('Manual submission · choose an option, then lock it.','تثبيت يدوي · اختر إجابة ثم اضغط تثبيت.')));
   if(play)panel.append(node('p','lq-status',t('You’re in. Wait for the host to start.','تم انضمامك. انتظر بدء المسابقة.')));
-  if(play){const list=node('ul','lq-list');for(const x of state.participants||[])list.append(withColor(node('li','lq-member',basic?null:node('span','quiz-icon',x.icon),dirText(x.name)),x));panel.append(list);}
+  if(play){const list=node('ul','lq-list');for(const x of state.participants||[])list.append(withColor(node('li','lq-member',dirText(x.name)),x));panel.append(list);}
   return panel;
  }
  function participantRow(x){
-  const line=withColor(node('li','lq-member',basic?null:node('span','quiz-icon',x.icon),dirText(x.name)),x);
+  const line=withColor(node('li','lq-member',dirText(x.name)),x);
   line.append(badge(x.status==='pending'?t('Approval pending','بانتظار الموافقة'):x.status==='removed'?t('Removed','تمت الإزالة'):x.online?t('Online','متصل'):t('Away','بعيد')));
   if(x.late)line.append(badge(t('Late entry','انضم متأخراً')));
   if(x.status==='removed'||['completed','cancelled'].includes(state.phase))return line;
@@ -430,7 +428,7 @@ export async function mountLiveArena(ctx,route){
   const top=node('header','ar-top',info,watch?node('details','screen-tools',node('summary','',t('Display controls','أدوات العرض')),tools):tools);
   const main=node('div','lq-sections'),layout=node('div','lq-shell'+(host?' lq-host-layout':''),main);
   const me=own(state);
-  if(play&&me)main.append(withColor(node('div','lq-member',basic?null:node('span','quiz-icon',me.icon),dirText(me.name),me.score!=null?badge(n(me.score)+' '+t('pts','نقطة')):null,me.rank!=null?badge(t('Rank ','المركز ')+n(me.rank)):null),me));
+  if(play&&me)main.append(withColor(node('div','lq-member',dirText(me.name),me.score!=null?badge(n(me.score)+' '+t('pts','نقطة')):null,me.rank!=null?badge(t('Rank ','المركز ')+n(me.rank)):null),me));
   switch(true){
    case watch&&fullRanks:main.append(rankList(state.leaderboard||[],phaseLabel('leaderboard')));break;
    case play&&!device:
@@ -442,7 +440,7 @@ export async function mountLiveArena(ctx,route){
    case state.phase==='lobby':main.append(lobby());break;
    case state.phase==='completed':
     {const winners=(state.leaderboard?.length?state.leaderboard:state.podium||[]).filter(x=>x.rank===1);
-     if(winners.length)main.append(section(winners.length>1?t('Joint first place','تعادل في المركز الأول'):t('Winner','الفائز'),dirText(winners.map(x=>x.name).join(t(' and ',' و')),'h2','ar-prompt'),badge(n(winners[0].score)+' '+t('points','نقطة'))));}
+     if(winners.length)main.append(section(winners.length>1?t('Joint first place','تعادل في المركز الأول'):t('Winner','الفائز'),node('h2','ar-prompt',...winners.flatMap((x,i)=>[i?t(' and ',' و'):'',nameBadge(x.name,x.color)])),badge(n(winners[0].score)+' '+t('points','نقطة'))));}
     main.append(rankList(state.podium||[],phaseLabel('completed'),true));
     if(!watch&&state.leaderboard?.length)main.append(rankList(state.leaderboard,phaseLabel('leaderboard')));
     if(play&&state.personal_results)main.append(personal());

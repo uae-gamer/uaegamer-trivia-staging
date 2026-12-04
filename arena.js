@@ -1,4 +1,4 @@
-import {colorPicker,identityMark} from './team-colors.js';
+import {colorPicker,nameBadge} from './team-colors.js';
 import {spectatorFit} from './spectator-fit.js';
 import {spectatorBracket} from './spectator-bracket.js';
 import {countdownCue,answerProgress} from './arena-tools.js';
@@ -229,8 +229,8 @@ export async function mountArena(ctx, route) {
       clockEl.textContent=number(Math.floor(s/60))+':'+new Intl.NumberFormat(ar?'ar-AE':'en-AE',{minimumIntegerDigits:2}).format(s%60);
       clockEl.dataset.low=String(s<=10);
     }
-    if(state.phase==='active' && s<=10 && s!==seenSeconds && state.settings?.sound!==false) audio.play(countdownCue(s));
-    seenSeconds=s;
+    if(state.phase==='active' && s<=10 && seenSeconds!==state.turn_id+':'+s && state.settings?.sound!==false) audio.play(countdownCue(s));
+    seenSeconds=state.turn_id+':'+s;
     if(lockEl) lockEl.disabled=p!=='active'||!choice||Boolean(failed);
     if(revealEl) revealEl.disabled=!['locked','expired'].includes(p);
   }
@@ -335,10 +335,10 @@ export async function mountArena(ctx, route) {
     for(const side of ['a','b']){
       const id=m[side], x=team(id);
       const active=id===state.active_team && !['completed','match_ready','lobby'].includes(state.phase);
-      const s=node('div','ar-score',node('div','',node('strong','',x?.name||teamName(id)),
+      const s=node('div','ar-score',node('div','',nameBadge(x?.name||teamName(id),x?.color),
         node('small','',active?t('Active team','الفريق صاحب الدور'):id===teamId?t('Your team','فريقك'):t('Team','الفريق'))),
         node('b','',number(m['score_'+side])));
-      if(x?.color)s.prepend(identityMark(x.color));s.style.setProperty('--team-color',safeColor(x?.color));s.dataset.active=String(active);box.append(s);
+      s.style.setProperty('--team-color',safeColor(x?.color));s.dataset.active=String(active);box.append(s);
     }
     return box;
   }
@@ -455,7 +455,7 @@ export async function mountArena(ctx, route) {
     if(['active','paused','locked','expired','revealed'].includes(p))question(stage,p,canPlay);
     else if(p==='completed'){
       stage.classList.add('ar-finish');
-      stage.append(node('p','ar-kicker',t('Tournament champion','بطل البطولة')),node('h2','',teamName(state.champion)));
+      stage.append(node('p','ar-kicker',t('Tournament champion','بطل البطولة')),node('h2','',nameBadge(teamName(state.champion),team(state.champion)?.color)));
       const final=(state.matches||[]).filter(x=>x.winner===state.champion&&x.a&&x.b&&x.kind!=='bronze').sort((a,b)=>b.round_no-a.round_no)[0];
       if(final)stage.append(node('p','result-score',teamName(final.a)+' '+number(final.score_a)+' · '+number(final.score_b)+' '+teamName(final.b)));
     }else{
@@ -465,7 +465,7 @@ export async function mountArena(ctx, route) {
         choosePanel(stage,canPlay);
       }
       if(p==='lobby')stage.append(node('p','ar-sub',t('Teams can join now. The manager will start the tournament.','يمكن للفرق الانضمام الآن. سيبدأ المدير البطولة.')),
-        mode==='watch'?badge(number(state.teams?.length)+' '+t('teams','فرق')):node('div','ar-tools',...(state.teams||[]).map(x=>badge(icon(x.icon),x.name))));
+        mode==='watch'?badge(number(state.teams?.length)+' '+t('teams','فرق')):node('div','ar-tools',...(state.teams||[]).map(x=>nameBadge(x.name,x.color))));
       if(p==='match_ready')stage.append(node('p','ar-sub',t('The next match starts when the manager is ready.','تبدأ المباراة التالية عندما يكون المدير جاهزاً.')));
       if(p==='exhausted')stage.append(node('p','ar-banner',t('The bank has run out of eligible questions. The manager can add eligible questions and retry.','نفدت الأسئلة المؤهلة. يمكن للمدير إضافة أسئلة ملائمة ثم إعادة المحاولة.')));
     }
@@ -529,8 +529,7 @@ export async function mountArena(ctx, route) {
     dialog(x?t('Edit team','تعديل الفريق'):t('Add team','إضافة فريق'),(f,submit)=>{
       const name=field(f,t('Team name','اسم الفريق'),'text',x?.name||'',{required:'',maxlength:'60'});
       const color=colorPicker(f,t('Team color','لون الفريق'),x?.color,state.teams.filter(team=>team.id!==x?.id).map(team=>team.color),t,32);
-      const icon=field(f,t('Team icon','رمز الفريق'),'text',x?.icon||'',{maxlength:'16'});
-      submit(t('Save','حفظ'),()=>command(x?'rename':'add_team',{...(x?{team:x.id}:{}),name:name.value.trim(),color:color.value,icon:icon.value.trim()},expected));
+      submit(t('Save','حفظ'),()=>command(x?'rename':'add_team',{...(x?{team:x.id}:{}),name:name.value.trim(),color:color.value,icon:x?.icon||''},expected));
     });
   }
   function teamTools() {
@@ -538,7 +537,7 @@ export async function mountArena(ctx, route) {
     const list=node('div','ar-stack');
     if(state.phase==='lobby')list.append(actionButton(t('Add team','إضافة فريق'),()=>editTeam(null)));
     for(const x of state.teams||[]){
-      const block=node('div','ar-match',node('strong','',x.name),node('small','',
+      const block=node('div','ar-match',nameBadge(x.name,x.color),node('small','',
         textFor(labels,x.status)+' · '+(x.online?t('Recently connected','متصل مؤخراً'):t('No recent connection','لا اتصال حديث'))));
       const actions=node('div','ar-actions');
       const key='trivia:invite:'+code+':'+x.id;

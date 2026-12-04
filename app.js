@@ -317,7 +317,7 @@ async function dashboard(s){if(!requireUser('dashboard'))return;const offset=das
  }
 }
 const palette=["#2b70e3", "#14e314", "#fa1414", "#59592b", "#fa14b5", "#14e3fa", "#facc14", "#1414fa", "#fab5cc", "#14b570", "#9e1442", "#cc702b", "#145970", "#cccc87", "#b559fa", "#87b514", "#9e599e", "#70b5fa", "#9e8714", "#fa1459", "#709e87", "#875959", "#2b7014", "#fa709e", "#fa14fa", "#fa87fa", "#1442e3", "#702b9e", "#fab587", "#b59efa", "#14e370", "#b51414"];
-function newWizard(){return {step:0,name:sessionName('knockout'),teams:suggestedTeams(Math.max(2,settings.minTeams||2)).map(color=>({name:'',color,icon:''})),rules:{format:'standard',questions:settings.defaultQuestions||5,duration:settings.defaultDuration||60,correctPoints:1,wrongPoints:0,categories:[],difficulties:[],banks:[],earlyVictory:false,thirdPlace:false,spectators:settings.allowSpectators!==false,language:lang,sound:settings.sound!==false,cards:8,shuffleOptions:true}};}
+function newWizard(){return {step:0,name:sessionName('knockout'),teams:suggestedTeams(Math.max(2,settings.minTeams||2)).map(color=>({name:'',color,icon:''})),rules:{format:'standard',questions:settings.defaultQuestions||5,duration:settings.defaultDuration||60,correctPoints:1,wrongPoints:0,categories:[],difficulties:[],banks:[],earlyVictory:true,thirdPlace:false,spectators:settings.allowSpectators!==false,language:lang,sound:settings.sound!==false,cards:8,shuffleOptions:true}};}
 let draft=null, editing=null;
 function wizard(catalog,edit=false){
  const d=edit?editing:(draft||(draft=newWizard())), r=d.rules;let step=d.step;
@@ -408,10 +408,10 @@ function info(route){
    "يعتمد ذلك على إعدادات «فردية سريعة». عند احتساب السرعة، تمنح الإجابة الصحيحة المبكرة نقاطاً أكثر. وعند احتساب الدقة فقط، تتساوى النقاط الأساسية لكل إجابة صحيحة عن السؤال نفسه."
   ],
   [
-   "Why does my phone show symbols instead of the question?",
-   "لماذا تظهر رموز على هاتفي بدلاً من نص السؤال؟",
-   "The host selected shared-screen mode. Read the question and options on the event screen, then tap the matching symbol on your phone.",
-   "اختار المضيف وضع الشاشة المشتركة. اقرأ السؤال والخيارات على شاشة الفعالية، ثم اضغط الرمز المطابق على هاتفك."
+   "Why does my phone show letters instead of the question?",
+   "لماذا تظهر حروف على هاتفي بدلاً من نص السؤال؟",
+   "The host selected shared-screen mode. Read the question and options on the event screen, then tap the matching letter on your phone.",
+   "اختار المضيف وضع الشاشة المشتركة. اقرأ السؤال والخيارات على شاشة الفعالية، ثم اضغط الحرف المطابق على هاتفك."
   ],
   [
    "Can I change my answer?",

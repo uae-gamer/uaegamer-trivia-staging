@@ -128,9 +128,7 @@ export function soundboard({defaultOn=false, allowed=()=>true, signal}={}) {
 
 export function countdownCue(seconds) {
   if (seconds === 0) return 'expired';
-  if (seconds <= 2) return 'urgent';
-  if (seconds <= 5) return 'warning';
-  if (seconds === 8 || seconds === 10) return 'pulse';
+  if (seconds >= 1 && seconds <= 10) return 'warning';
 }
 
 export function answerProgress(t,selected,locked,revealed){

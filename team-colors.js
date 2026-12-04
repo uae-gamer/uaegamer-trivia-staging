@@ -13,11 +13,12 @@ export function colorPicker(form,label,current,used,t,limit=colors.length){
  form.append(box);return select;
 }
 
-export function identityMark(color){
- const index=colors.indexOf(String(color).toLowerCase());
- const mark=document.createElement('bdi');mark.className='player-mark';
- if(index<0)return mark;
- const shape=['●','▲','◆','■','★','⬟'][index%6];
- const icon=document.createElement('span');icon.textContent=shape;icon.style.setProperty('color',colors[index],'important');
- mark.append(icon,' '+(index+1));return mark;
+export function nameBadge(name,color){
+ const badge=document.createElement('bdi');badge.dir='auto';badge.textContent=name;
+ if(!/^#[0-9a-f]{6}$/i.test(color))return badge;
+ const linear=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:((v+.055)/1.055)**2.4);
+ const light=.2126*linear[0]+.7152*linear[1]+.0722*linear[2];
+ badge.className='team-name-badge';
+ badge.style.setProperty('background-color',color,'important');
+ badge.style.setProperty('color',light>.179?'#000':'#fff','important');return badge;
 }
