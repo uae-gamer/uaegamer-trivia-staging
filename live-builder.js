@@ -19,7 +19,7 @@ export async function mountLiveBuilder(ctx){
  const [catalog,templates,cfg]=await Promise.all([rpc('trivia_catalog'),rpc('live_templates',{p_action:'list'}),rpc('live_builder_defaults')]);
  if(signal?.aborted)return;
  const uid=ctx.user?.id||''; let d=drafts.get(uid);
- if(!d){d={name:'',settings:{...cfg.defaults,language:lang},plan:[],step:0,template:null,revision:null,shared:false};drafts.set(uid,d);}
+ if(!d){d={name:ctx.sessionName?.('live')||t('Individual Fast','فردية سريعة'),settings:{...cfg.defaults,language:lang},plan:[],step:0,template:null,revision:null,shared:false};drafts.set(uid,d);}
  let cards=templates, search='', offset=0, listing=[], token=0, busy=false;
  const nameOf=q=>lang==='ar'?q.ar||q.en:q.en||q.ar;
  const display=v=>terms[v]?tr(ctx,terms[v]):String(v);

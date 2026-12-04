@@ -146,3 +146,29 @@ export function answerProgress(t,selected,locked,revealed){
   });
   return list;
 }
+
+export function celebrate(frame,finale=false){
+  if(frame.dataset.motion==='false'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  frame.querySelector('.win-stream')?.remove();
+  const stream=node('div','win-stream');stream.setAttribute('aria-hidden','true');
+  const hues=['#ffb900','#14dcb1','#fa598f','#46b7ff','#af78ff'];
+  for(let i=0;i<(finale?60:24);i++){
+    const bit=node('i');bit.style.left=Math.random()*100+'%';
+    bit.style.setProperty('--ink',hues[i%hues.length]);bit.style.setProperty('--drift',(Math.random()-.5)*24+'vw');
+    bit.style.setProperty('--delay',Math.random()*.45+'s');stream.append(bit);
+  }
+  frame.append(stream);setTimeout(()=>stream.remove(),3200);
+}
+
+export function inviteActions(form,title,url,pin,t){
+  const text=[title,url,pin?t('Team PIN','رمز الفريق')+' '+pin:''].filter(Boolean).join('\n');
+  const status=node('small');status.setAttribute('role','status');
+  const copy=async()=>{
+    try{await navigator.clipboard.writeText(text);status.textContent=t('Invitation copied','تم نسخ الدعوة');}
+    catch{const field=node('textarea');field.readOnly=true;field.value=text;form.append(field);field.select();}
+  };
+  if(navigator.share)form.append(button(t('Share invitation','مشاركة الدعوة'),async()=>{
+    try{await navigator.share({text});}catch(e){if(e.name!=='AbortError')await copy();}
+  }));
+  form.append(button(t('Copy invitation','نسخ الدعوة'),copy),status);
+}

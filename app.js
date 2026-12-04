@@ -1,8 +1,31 @@
+// Prefer the available color farthest from its closest occupied neighbor.
+function distinctColor(available,used){
+ const channels=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ const occupied=used.filter(c=>/^#[0-9a-f]{6}$/i.test(c)).map(channels);
+ if(!occupied.length)return available[0];
+ function distance(color){
+  const [r,g,b]=channels(color);
+  return Math.min(...occupied.map(([x,y,z])=>{
+   const red=(r+x)/512;
+   return (2+red)*(r-x)**2+4*(g-y)**2+(3-red)*(b-z)**2;
+  }));
+ }
+ return available.reduce((best,c)=>!best||distance(c)>distance(best)?c:best,null);
+}
+function suggestedTeams(count){
+ const assigned=[];
+ while(assigned.length<count&&assigned.length<palette.length)assigned.push(distinctColor(palette.filter(c=>!assigned.includes(c)),assigned));
+ return assigned;
+}
 // The popup is rendered in the page so native option rendering cannot erase identity colors.
 customElements.define('game-color-picker',class extends HTMLElement {
  connectedCallback(){
   const select=this.querySelector('select');
   if(!select||this.querySelector('details'))return;
+  if(select.dataset.suggest==='true'){
+   const options=Array.from(select.options);
+   select.value=distinctColor(options.filter(o=>!o.disabled).map(o=>o.value),options.filter(o=>o.disabled).map(o=>o.value))||'';
+  }
   const details=document.createElement('details'),summary=document.createElement('summary');
   const grid=document.createElement('div');grid.className='identity-colors';
   const label=select.getAttribute('aria-label')||'';
@@ -196,6 +219,10 @@ function chooseMode(){
     (m.enabled?nav('quick/'+k,'Quick setup','إعداد سريع','primary')+nav(r,'Customize','تخصيص'):'<span>'+t('New sessions disabled','إنشاء الجلسات متوقف')+'</span>')+'</article>';
  }).join('')+'</div></section>';
 }
+function sessionName(mode){
+ const date=new Intl.DateTimeFormat(lang==='ar'?'ar-AE':'en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dubai'}).format(new Date());
+ return modeInfo()[mode].name+' · '+date;
+}
 async function quickSetup(mode){
  const live=mode==='live',info=modeInfo()[mode],view=serial;
  if(!info?.enabled)throw Error(t('This mode is unavailable.','هذا النمط غير متاح.'));
@@ -206,7 +233,7 @@ async function quickSetup(mode){
  '<label>'+t('Question language','لغة الأسئلة')+'<select name="language"><option value="ar">العربية</option><option value="en">English</option></select></label>'+
  (live?'':'<label>'+t('Team names, one per line','أسماء الفرق، فريق في كل سطر')+'<textarea name="teams" dir="auto" rows="4" required></textarea></label>')+
  '<p class="quick-summary" role="note"></p>'+save('Create lobby','إنشاء الردهة'));
- f.elements.language.value=lang;
+ f.elements.name.value=sessionName(mode);f.elements.language.value=lang;
  const names=()=>live?[]:f.elements.teams.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const summary=()=>{const n=names().length;f.querySelector('.quick-summary').textContent=live?
  t(defaults.questions+' questions · everyone answers together',defaults.questions+' أسئلة · يجيب الجميع معاً'):
@@ -217,8 +244,9 @@ async function quickSetup(mode){
  if(!gameName)throw Error(t('Enter a session name.','أدخل اسم الجلسة.'));
  if(!live&&(teams.length<settings.minTeams||teams.length>(settings.maxTeams||32)||teams.some(x=>x.length>60)||new Set(teams.map(x=>x.toLowerCase())).size!==teams.length))
  throw Error(t('Enter unique team names within the allowed team count.','أدخل أسماء فرق فريدة ضمن عدد الفرق المسموح.')+' ('+settings.minTeams+'–'+(settings.maxTeams||32)+')');
+ const assigned=suggestedTeams(teams.length);
  const result=live?await rpc('live_create',{p_name:gameName,p_settings:{language,participation:'individual',questions:defaults.questions},p_plan:[],p_template:null}):
- await rpc('trivia_create',{p_name:gameName,p_teams:teams.map((name,i)=>({name,color:palette[i%palette.length]})),p_settings:{...defaults,language}});
+ await rpc('trivia_create',{p_name:gameName,p_teams:teams.map((name,i)=>({name,color:assigned[i]})),p_settings:{...defaults,language}});
  if(view===serial)go((live?'live-host/':'manager/')+result.code);
  });
 }
@@ -289,7 +317,7 @@ async function dashboard(s){if(!requireUser('dashboard'))return;const offset=das
  }
 }
 const palette=["#2b70e3", "#14e314", "#fa1414", "#59592b", "#fa14b5", "#14e3fa", "#facc14", "#1414fa", "#fab5cc", "#14b570", "#9e1442", "#cc702b", "#145970", "#cccc87", "#b559fa", "#87b514", "#9e599e", "#70b5fa", "#9e8714", "#fa1459", "#709e87", "#875959", "#2b7014", "#fa709e", "#fa14fa", "#fa87fa", "#1442e3", "#702b9e", "#fab587", "#b59efa", "#14e370", "#b51414"];
-function newWizard(){return {step:0,name:'',teams:Array.from({length:Math.max(2,settings.minTeams||2)},(_,i)=>({name:'',color:palette[i%palette.length],icon:''})),rules:{format:'standard',questions:settings.defaultQuestions||5,duration:settings.defaultDuration||60,correctPoints:1,wrongPoints:0,categories:[],difficulties:[],banks:[],earlyVictory:false,thirdPlace:false,spectators:settings.allowSpectators!==false,language:lang,sound:settings.sound!==false,cards:8,shuffleOptions:true}};}
+function newWizard(){return {step:0,name:sessionName('knockout'),teams:suggestedTeams(Math.max(2,settings.minTeams||2)).map(color=>({name:'',color,icon:''})),rules:{format:'standard',questions:settings.defaultQuestions||5,duration:settings.defaultDuration||60,correctPoints:1,wrongPoints:0,categories:[],difficulties:[],banks:[],earlyVictory:false,thirdPlace:false,spectators:settings.allowSpectators!==false,language:lang,sound:settings.sound!==false,cards:8,shuffleOptions:true}};}
 let draft=null, editing=null;
 function wizard(catalog,edit=false){
  const d=edit?editing:(draft||(draft=newWizard())), r=d.rules;let step=d.step;
@@ -309,7 +337,7 @@ function wizard(catalog,edit=false){
  root.innerHTML='<section class="wide">'+(edit?title('Edit tournament settings','تعديل إعدادات البطولة'):title('Create tournament','إنشاء بطولة'))+'<ol class="stepper">'+[['Teams','الفرق'],['Rules & bank','القواعد والأسئلة'],['Review','مراجعة']].map(([e,a],i)=>'<li '+(i===step?'class="active" aria-current="step"':'')+'>'+(i+1)+'. '+t(e,a)+'</li>').join('')+'</ol><form class="panel stack">'+(edit&&step===0?field('title','Tournament name','اسم البطولة','text','required maxlength="90" value="'+esc(d.name)+'"')+'<p>'+d.teams.map(a=>esc(a.name)).join(' · ')+'</p>':[stage0,stage1,stage2][step])+'<div class="actions">'+(step?btn('Back','السابق','id="back"'):nav(edit?'manager/'+d.code:'dashboard','Cancel','إلغاء'))+save(step===2?(edit?'Save settings':'Create tournament'):'Continue',step===2?(edit?'حفظ الإعدادات':'إنشاء البطولة'):'متابعة')+'</div>'+status+'</form></section>';
  const f=root.querySelector('form');
  if(step===0){f.oninput=e=>{const el=e.target;if(el.name==='title')d.name=el.value;else if(el.dataset.team!==undefined)d.teams[+el.dataset.team][el.dataset.field]=el.value;};
- if(!edit)f.querySelector('#add-team').onclick=()=>{if(d.teams.length<settings.maxTeams)d.teams.push({name:'',color:palette.find(c=>!d.teams.some(x=>x.color===c)),icon:''});wizard(catalog,edit);root.querySelectorAll('[data-field=name]')[d.teams.length-1]?.focus();};
+ if(!edit)f.querySelector('#add-team').onclick=()=>{if(d.teams.length<settings.maxTeams)d.teams.push({name:'',color:distinctColor(palette.filter(c=>!d.teams.some(x=>x.color===c)),d.teams.map(x=>x.color)),icon:''});wizard(catalog,edit);root.querySelectorAll('[data-field=name]')[d.teams.length-1]?.focus();};
  f.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{if(d.teams.length>settings.minTeams)d.teams.splice(+b.dataset.remove,1);wizard(catalog,edit);});}
  function readRules(){if(step!==1)return;const v=new FormData(f);for(const n of ['format','language'])r[n]=v.get(n);for(const n of ['questions','duration','correctPoints','wrongPoints','cards'])r[n]=Number(v.get(n));for(const n of ['earlyVictory','thirdPlace','spectators','shuffleOptions','sound'])r[n]=v.has(n);for(const n of ['categories','difficulties','banks'])r[n]=v.getAll(n);}
  f.onchange=e=>{if(step===1)readRules();else if(e.target.dataset.field==='color'){const index=e.target.dataset.team;wizard(catalog,edit);root.querySelector('[data-team="'+index+'"][data-field=color]')?.parentElement.querySelector('summary')?.focus();}};if(step)f.querySelector('#back').onclick=()=>{readRules();d.step--;wizard(catalog,edit);};
@@ -481,7 +509,7 @@ async function render(){
  if(!appearanceReady)return;
  const id=++serial;controller?.abort();controller=new AbortController();if(typeof cleanup==='function')cleanup();cleanup=null;
  const route=recovery?'reset':location.hash.replace(/^#\/?/,'').replace(/\/$/,'');activeRoute=route;chrome(route);root.replaceChildren();
- const ctx={rememberGame,root,lang,t,rpc,sdk,user,profile,go,signal:controller.signal,settings,liveConfig:settings.liveQuiz||{},phaseName,onModeSettingsSaved(value){settings.liveQuiz=value;chrome(activeRoute);},onSettingsSaved(record){Object.assign(settings,record);chrome(activeRoute);}};
+ const ctx={sessionName,rememberGame,root,lang,t,rpc,sdk,user,profile,go,signal:controller.signal,settings,liveConfig:settings.liveQuiz||{},phaseName,onModeSettingsSaved(value){settings.liveQuiz=value;chrome(activeRoute);},onSettingsSaved(record){Object.assign(settings,record);chrome(activeRoute);}};
  try{
  if(settings.maintenance&&profile?.role!=='admin'&&!['login','profile','recover','reset','settings'].includes(route)){root.innerHTML=title('Maintenance in progress','صيانة الموقع')+'<p>'+esc(settings.maintenanceMessage||t('Please check back after maintenance.','يرجى العودة بعد انتهاء الصيانة.'))+'</p>'+nav('login','Manager login','دخول المدير');return;}
  if(route==='settings')preferencesPage();else if(route==='')home();else if(['how','faq','terms','privacy','contact'].includes(route))info(route);

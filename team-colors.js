@@ -9,5 +9,15 @@ export function colorPicker(form,label,current,used,t,limit=colors.length){
   option.disabled=taken.has(color);select.append(option);
  });
  select.value=colors.includes(current)&&!taken.has(current)?current:colors.slice(0,limit).find(c=>!taken.has(c))||'';
+ select.dataset.suggest=String(!colors.slice(0,limit).includes(current)||taken.has(current));
  form.append(box);return select;
+}
+
+export function identityMark(color){
+ const index=colors.indexOf(String(color).toLowerCase());
+ const mark=document.createElement('bdi');mark.className='player-mark';
+ if(index<0)return mark;
+ const shape=['●','▲','◆','■','★','⬟'][index%6];
+ const icon=document.createElement('span');icon.textContent=shape;icon.style.setProperty('color',colors[index],'important');
+ mark.append(icon,' '+(index+1));return mark;
 }

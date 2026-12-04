@@ -1,3 +1,4 @@
+import {identityMark} from './team-colors.js';
 import {node} from './arena-tools.js';
 
 export function spectatorBracket(state,t,number){
@@ -42,6 +43,7 @@ export function spectatorBracket(state,t,number){
    if(!name)name=m.status==='bye'?t('Bye','تأهل تلقائي'):fixed&&m.kind!=='bronze'&&m.status==='queued'&&m.round_no>1?
     t('Winner of match ','الفائز في المباراة ')+number(2*m.slot_no-1+i)+t(' in round ',' من الجولة ')+number(m.round_no-1):t('To be decided','لم يُحدّد بعد');
    const row=node('div','tb-team',node('bdi','',name));
+   if(teams.get(id)?.color)row.prepend(identityMark(teams.get(id).color));
    if(id&&id===m.winner)row.append(node('small','',t('Winner','الفائز')));
    if(id&&['playing','completed'].includes(m.status))row.append(node('strong','',number(i?m.score_b:m.score_a)));
    box.append(row);

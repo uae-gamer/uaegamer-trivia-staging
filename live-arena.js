@@ -1,7 +1,7 @@
-import {colorPicker} from './team-colors.js';
+import {colorPicker,identityMark} from './team-colors.js';
 import {spectatorFit} from './spectator-fit.js';
 import {countdownCue,answerProgress} from './arena-tools.js';
-import {node,button,qrCanvas,soundboard,safeColor} from './arena-tools.js';
+import {celebrate,inviteActions,node,button,qrCanvas,soundboard,safeColor} from './arena-tools.js';
 import {resolveQuestionMedia} from './question-media.mjs';
 
 const phases={
@@ -21,7 +21,7 @@ function style(){if(!document.querySelector('link[data-live-arena]')){const css=
 function bilingual(item,key){if(!item)return '';if(typeof item==='string')return item;return item[key]||((item[key==='ar'?'en':'ar'])?((key==='ar'?'[English] ':'[العربية] ')+item[key==='ar'?'en':'ar']):'');}
 function dirText(text,tag='bdi',cls=''){const el=node(tag,cls,text||'');el.dir='auto';return el;}
 function withColor(row,person){
- row.classList.add('identity-color');row.style.setProperty('--identity-color',safeColor(person.color));return row;
+ if(person.color)row.prepend(identityMark(person.color));row.classList.add('identity-color');row.style.setProperty('--identity-color',safeColor(person.color));return row;
 }
 function linkTo(route){const url=new URL(location.href);url.search='';url.hash='/'+route;return url.href;}
 
@@ -55,12 +55,14 @@ export async function mountLiveArena(ctx,route){
  let timer=0,poll=0,debounce=0,anchor=0,serverAt=0,lastSeen=0,lastWake='',latestDigest='',previousPhase='';
  let previews=Promise.resolve();
  let chosen=null,questionKey='',clock=null,lock=null,selectedNumber=null,modal=null,lastWarning='';
+ let fullRanks=false;
  let joinDraft={name:'',avatar:'',color:'#187c62'};
  const own=state=>state?.me;
  const scope=new AbortController();
  const audio=soundboard({defaultOn:ctx.settings?.autoEffects!==false,allowed:()=>ctx.settings?.sound!==false && settings().sound!==false,signal:scope.signal});
  audio.volume=Number(read('trivia:live:volume')??0.22);
  const alive=()=>!closed&&!ctx.signal?.aborted&&area.isConnected;
+ if(watch)area.dataset.tv='on';
  const screen=watch?spectatorFit(area,content,scope.signal):null;
  function stop(){if(closed)return;closed=true;scope.abort();clearInterval(timer);clearTimeout(poll);clearTimeout(debounce);audio.stop();if(channel)void sdk.removeChannel(channel);if(modal?.open)modal.close();}
  ctx.signal?.addEventListener('abort',stop,{once:true});
@@ -89,7 +91,7 @@ export async function mountLiveArena(ctx,route){
   body(form,submit);form.append(alerts,node('div','ar-actions',ok,cancel));box.addEventListener('close',()=>{box.remove();if(modal===box)modal=null;},{once:true});box.showModal();
  }
  function input(form,label,type,value='',attrs={}){const el=node('input');el.type=type;el.value=value;for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);form.append(node('label','ar-field',label,el));return el;}
- function share(title,url){showModal(title,form=>{form.append(qrCanvas(url,title));const f=input(form,t('Link','الرابط'),'text',url,{readonly:'',dir:'ltr'});form.append(action(t('Copy link','نسخ الرابط'),async()=>{try{await navigator.clipboard.writeText(url);f.select();}catch{f.select();}}));});}
+ function share(title,url){showModal(title,form=>{form.append(qrCanvas(url,title));const f=input(form,t('Link','الرابط'),'text',url,{readonly:'',dir:'ltr'});inviteActions(form,title,url,null,t);});}
  function prefs(){showModal(t('Display and sound','الشاشة والصوت'),form=>{
   const fx=action('',async()=>{if(!audio.effects&&!await audio.unlock())return;audio.enable(!audio.effects);audio.play('category');update();});
   const music=action('',async()=>{if(!audio.music&&!await audio.unlock())return;audio.background(!audio.music);update();});
@@ -162,6 +164,7 @@ export async function mountLiveArena(ctx,route){
    if(state&&response.version<state.version)return;
    if(response.correct==null)response.selections=[];
    const old=state;state=response;
+   if(old?.phase!==state.phase)fullRanks=false;
    if(!play||state.me&&state.me.status!=='removed')ctx.rememberGame?.(prefix+'/'+code,state);
    const stamp=Date.parse(state.now);
    if(!Number.isFinite(stamp))throw Error('server time unavailable');
@@ -176,7 +179,11 @@ export async function mountLiveArena(ctx,route){
    if(old?.me?.rank&&self?.rank&&self.rank<old.me.rank)audio.play('victory');
    failed=false;liveNet();listen();
    const digest=JSON.stringify([state.version,state.phase,state.submitted,state.selections,state.eligible,state.taken_colors,state.me,state.can_answer,state.participants,state.leaderboard,state.podium,state.lobby_locked,!!device]);
-   if(digest!==latestDigest){latestDigest=digest;render();}
+   if(digest!==latestDigest){latestDigest=digest;render();
+    if(old&&old.phase!==state.phase){
+     if(state.phase==='completed'&&(!play||self?.rank===1))celebrate(area,true);
+     else if(state.phase==='revealed'&&!state.invalid&&(play?self?.is_correct:state.stats?.correct>0))celebrate(area);
+    }}
    tick();
    if(play&&device&&Date.now()-lastSeen>43000){lastSeen=Date.now();void call('live_seen',{p_code:code,p_device:device}).catch(()=>{});}
   }catch(err){
@@ -275,7 +282,7 @@ export async function mountLiveArena(ctx,route){
   stage.append(node('div','ar-meta',badge(phaseLabel(p)),['paused','active'].includes(p)?clockDisplay():null));
   if(!q)return stage;
   const picks=state.selections||[],personal=play&&me?.eligible;
-  stage.append(answerProgress(t,personal?chosen!=null||me.preview_choice!=null||me.locked:picks.length>0,
+  if(!watch)stage.append(answerProgress(t,personal?chosen!=null||me.preview_choice!=null||me.locked:picks.length>0,
    personal?me.locked:state.eligible>0&&state.submitted===state.eligible,state.correct!=null));
   const shared=settings().display==='shared'&&play&&state.correct==null;
   const question=shared?t('Choose the symbol shown on the shared screen','اختر رمز الإجابة المعروضة على الشاشة المشتركة'):bilingual(q,qlang);
@@ -291,7 +298,7 @@ export async function mountLiveArena(ctx,route){
    if(interactive){
     el.type='button';el.disabled=busy||failed||seconds()<=0||(chosen!=null&&settings().allowChange===false&&chosen!==o.id);el.setAttribute('aria-pressed',String(chosen===o.id));el.onclick=()=>choose(o,i);
    }
-   for(const pick of state.selections||[]){
+   for(const pick of watch?[]:state.selections||[]){
     if(pick.choice!==o.id)continue;
     el.dataset.picked='true';
     el.append(badge(pick.name+' · '+(pick.locked?t('Locked','مثبّتة'):t('Selected','مختارة'))));
@@ -327,7 +334,7 @@ export async function mountLiveArena(ctx,route){
   panel.append(node('p','',t('Players ready · ','المشاركون الجاهزون · ')+n(state.participant_count)+' / '+n(s.maximum)),
    node('p','',s.submission==='instant'?t('Instant submission · tap an answer to lock it.','إجابة فورية · اضغط الخيار لتثبيته.'):t('Manual submission · choose an option, then lock it.','تثبيت يدوي · اختر إجابة ثم اضغط تثبيت.')));
   if(play)panel.append(node('p','lq-status',t('You’re in. Wait for the host to start.','تم انضمامك. انتظر بدء المسابقة.')));
-  if(!host){const list=node('ul','lq-list');for(const x of state.participants||[])list.append(withColor(node('li','lq-member',basic?null:node('span','quiz-icon',x.icon),dirText(x.name)),x));panel.append(list);}
+  if(play){const list=node('ul','lq-list');for(const x of state.participants||[])list.append(withColor(node('li','lq-member',basic?null:node('span','quiz-icon',x.icon),dirText(x.name)),x));panel.append(list);}
   return panel;
  }
  function participantRow(x){
@@ -413,15 +420,19 @@ export async function mountLiveArena(ctx,route){
       toggle.setAttribute('aria-pressed',String(area.dataset.tv==='on'));tools.append(toggle);
     }
   if(screen)tools.append(action(screen.active()?t('Exit fullscreen','إنهاء ملء الشاشة'):t('Fullscreen','ملء الشاشة'),async()=>{await screen.toggle();render();}));
+  if(watch&&['leaderboard','completed'].includes(state.phase)&&state.leaderboard?.length){
+   tools.prepend(action(fullRanks?t('Show highlights','عرض أبرز النتائج'):t('Full standings','الترتيب الكامل'),()=>{fullRanks=!fullRanks;render();}));
+  }
   if(host){
    tools.append(action(t('Join QR','رمز الانضمام'),()=>share(t('Participant invitation','دعوة المشارك'),urlFor('play'))));
    if(settings().spectators!==false)tools.append(action(t('Spectator QR','رمز الجمهور'),()=>share(t('Spectator invitation','دعوة الجمهور'),urlFor('watch'))),action(t('Spectator screen','شاشة الجمهور'),()=>window.open(urlFor('watch'),'_blank','noopener,noreferrer')));
   }
-  const top=node('header','ar-top',info,tools);
+  const top=node('header','ar-top',info,watch?node('details','screen-tools',node('summary','',t('Display controls','أدوات العرض')),tools):tools);
   const main=node('div','lq-sections'),layout=node('div','lq-shell'+(host?' lq-host-layout':''),main);
   const me=own(state);
   if(play&&me)main.append(withColor(node('div','lq-member',basic?null:node('span','quiz-icon',me.icon),dirText(me.name),me.score!=null?badge(n(me.score)+' '+t('pts','نقطة')):null,me.rank!=null?badge(t('Rank ','المركز ')+n(me.rank)):null),me));
   switch(true){
+   case watch&&fullRanks:main.append(rankList(state.leaderboard||[],phaseLabel('leaderboard')));break;
    case play&&!device:
     if(state.lobby_locked||!['lobby'].includes(state.phase)&&(!settings().lateJoin||['completed','cancelled'].includes(state.phase)))main.append(section(t('Joining closed','الانضمام مغلق'),node('p','',t('Existing players can return on their authorized device.','يمكن للمشاركين العودة باستخدام أجهزتهم المعتمدة.'))));
     else main.append(joinForm());
@@ -433,15 +444,15 @@ export async function mountLiveArena(ctx,route){
     {const winners=(state.leaderboard?.length?state.leaderboard:state.podium||[]).filter(x=>x.rank===1);
      if(winners.length)main.append(section(winners.length>1?t('Joint first place','تعادل في المركز الأول'):t('Winner','الفائز'),dirText(winners.map(x=>x.name).join(t(' and ',' و')),'h2','ar-prompt'),badge(n(winners[0].score)+' '+t('points','نقطة'))));}
     main.append(rankList(state.podium||[],phaseLabel('completed'),true));
-    if(state.leaderboard?.length)main.append(rankList(state.leaderboard,phaseLabel('leaderboard')));
+    if(!watch&&state.leaderboard?.length)main.append(rankList(state.leaderboard,phaseLabel('leaderboard')));
     if(play&&state.personal_results)main.append(personal());
-    main.append(node('div','ar-actions',action(t('Home','الرئيسية'),()=>ctx.go('')),action(t('Join another game','الانضمام إلى لعبة أخرى'),()=>ctx.go('join'))));break;
+    if(!watch)main.append(node('div','ar-actions',action(t('Home','الرئيسية'),()=>ctx.go('')),action(t('Join another game','الانضمام إلى لعبة أخرى'),()=>ctx.go('join'))));break;
    case state.phase==='cancelled': main.append(section(phaseLabel(state.phase)));break;
    case state.phase==='leaderboard':
-    main.append(rankList(state.leaderboard||[],phaseLabel('leaderboard')));break;
+    main.append(rankList(watch?(state.leaderboard||[]).slice(0,5):state.leaderboard||[],watch?t('Top five','المراكز الخمسة الأولى'):phaseLabel('leaderboard')));break;
    default:
     main.append(gameplay());
-    if(state.phase==='revealed')main.append(resultBlock());
+    if(state.phase==='revealed'&&!watch)main.append(resultBlock());
   }
   if(host){
    const panel=controls(),ops=panel.querySelector('.ar-actions');

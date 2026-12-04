@@ -1,8 +1,8 @@
-import {colorPicker} from './team-colors.js';
+import {colorPicker,identityMark} from './team-colors.js';
 import {spectatorFit} from './spectator-fit.js';
 import {spectatorBracket} from './spectator-bracket.js';
 import {countdownCue,answerProgress} from './arena-tools.js';
-import {node,button,qrCanvas,safeColor,csv,download,soundboard} from './arena-tools.js';
+import {celebrate,inviteActions,node,button,qrCanvas,safeColor,csv,download,soundboard} from './arena-tools.js';
 
 const pendingInvites = new Map();
 const phases = {
@@ -52,6 +52,8 @@ export async function mountArena(ctx, route) {
   announce.setAttribute('role','status');announce.setAttribute('aria-live','polite');
   frame.append(content,announce,info,overlays);
   const scope = new AbortController();
+  let alternateScene=false;
+  if(mode==='watch')frame.dataset.tv='on';
   const screen=mode==='watch'?spectatorFit(frame,content,scope.signal):null;
   let state, pending = false, channel, poll = 0, ticker = 0, closed = false, loading = false, repeat = false;
   const audio = soundboard({defaultOn:ctx.settings?.autoEffects!==false,allowed:()=>ctx.settings?.sound!==false && state?.settings?.sound!==false,signal:scope.signal});
@@ -160,11 +162,7 @@ export async function mountArena(ctx, route) {
       form.append(qrCanvas(url,title));
       const value = field(form,t('Joining link','رابط الانضمام'),'text',url,{readonly:'',dir:'ltr'});
       if(pin) form.append(node('p','ar-banner',t('Team PIN','رمز الفريق')+' · ',node('bdi','',pin)));
-      const status=node('small');
-      form.append(actionButton(t('Copy link','نسخ الرابط'),async()=>{
-        try {await navigator.clipboard.writeText(url);status.textContent=t('Copied','تم النسخ');}
-        catch {value.select();status.textContent=t('Select Copy on your device.','اختر «نسخ» على جهازك.');}
-      }),status);
+      inviteActions(form,title,url,pin,t);
     });
   }
   function confirmAction(title, description, fn, kind='danger') {
@@ -193,7 +191,7 @@ export async function mountArena(ctx, route) {
     content.replaceChildren();const form=node('form','ar-panel ar-stack');
     form.append(node('h1','',t('Join your team','انضم إلى فريقك')),node('p','ar-sub',t('Enter the PIN shared by your game manager.','أدخل رمز PIN الذي شاركه معك مدير اللعبة.')));
     const token = secret ? null : field(form,t('Private joining key','مفتاح الانضمام الخاص'),'password','',{required:'',autocomplete:'off'});
-    const pin = field(form,t('Team PIN','رمز الفريق'),'password','',{required:'',inputmode:'numeric',autocomplete:'off',maxlength:'16'});
+    const pin = field(form,t('Team PIN','رمز الفريق'),'password','',{required:'',inputmode:'numeric',autocomplete:'one-time-code',maxlength:'16',dir:'ltr'});
     const read = node('input');read.type='checkbox';
     form.append(node('label','ar-row',read,t('Join as a read-only device','انضم كجهاز للمشاهدة فقط')));
     const join=button(t('Join team','انضم إلى الفريق'),()=>{},'primary');join.type='submit';form.append(join);content.append(form);
@@ -201,7 +199,7 @@ export async function mountArena(ctx, route) {
       e.preventDefault(); if(join.disabled)return;
       join.disabled=true;info.textContent='';
       try {
-        const result=await rpc('trivia_join',{p_code:code,p_team:teamId,p_secret:secret||token?.value,p_pin:pin.value,p_readonly:read.checked});
+        const result=await rpc('trivia_join',{p_code:code,p_team:teamId,p_secret:secret||token?.value,p_pin:pin.value.trim().replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632)).replace(/[۰-۹]/g,d=>String(d.charCodeAt(0)-1776)).replace(/[\s-]/g,''),p_readonly:read.checked});
         if(!result?.device) throw Error(result?.error || t('Check the link and PIN.','تحقق من الرابط والرمز.'));
         if(!alive())return;
         device=result.device;cacheWrite(localStorage,deviceKey,device);secret='';pendingInvites.delete(inviteRoute);form.remove();
@@ -281,9 +279,16 @@ export async function mountArena(ctx, route) {
       const old=state;state=next;
       ctx.rememberGame?.([mode,code,...(mode==='team'?[teamId]:[])].join('/'),state);
       subscribe(next.id);
+      frame.dataset.motion=String(ctx.settings?.animations!==false&&next.settings?.animations!==false);
       if(old?.version!==next.version || old?.phase!==next.phase || old?.preview_choice!==next.preview_choice || !lastSeen || old?.can_answer!==next.can_answer ||
          JSON.stringify(old?.teams)!==JSON.stringify(next.teams) || JSON.stringify(old?.team_devices)!==JSON.stringify(next.team_devices)){
+        if(old?.phase!==next.phase)alternateScene=false;
         playTransition(old,next);render();
+        if(old&&old.phase!==next.phase){
+          const winner=next.phase==='completed'?next.champion:old.match_id&&next.matches?.find(m=>m.id===old.match_id)?.winner;
+          if(winner&&['match_ready','completed'].includes(next.phase)&&(mode!=='team'||teamId===winner))celebrate(frame,true);
+          else if(next.phase==='revealed'&&next.selected!=null&&next.selected===next.correct&&(mode!=='team'||teamId===next.active_team))celebrate(frame);
+        }
       }
       tick();connection(); lastSeen=lastOK;
     }catch(e){
@@ -333,7 +338,7 @@ export async function mountArena(ctx, route) {
       const s=node('div','ar-score',node('div','',node('strong','',x?.name||teamName(id)),
         node('small','',active?t('Active team','الفريق صاحب الدور'):id===teamId?t('Your team','فريقك'):t('Team','الفريق'))),
         node('b','',number(m['score_'+side])));
-      s.style.setProperty('--team-color',safeColor(x?.color));s.dataset.active=String(active);box.append(s);
+      if(x?.color)s.prepend(identityMark(x.color));s.style.setProperty('--team-color',safeColor(x?.color));s.dataset.active=String(active);box.append(s);
     }
     return box;
   }
@@ -400,7 +405,7 @@ export async function mountArena(ctx, route) {
     const key=state.turn_id||String(state.match_id)+'/'+state.turn_no+'/'+q.en+'/'+q.ar;
     if(key!==choiceKey){choice=state.preview_choice??null;choiceKey=key;}
     const progress=answerProgress(t,choose?choice!=null:state.preview_choice!=null||state.selected!=null,state.selected!=null&&['locked','revealed'].includes(p),p==='revealed');
-    stage.append(progress);
+    if(mode!=='watch')stage.append(progress);
     const committed=state.selected!=null && ['locked','revealed'].includes(p);
     for(const [i,o] of opts.entries()){
       const chosen=committed?state.selected===o.id:(choose?choice:state.preview_choice)===o.id;
@@ -460,7 +465,7 @@ export async function mountArena(ctx, route) {
         choosePanel(stage,canPlay);
       }
       if(p==='lobby')stage.append(node('p','ar-sub',t('Teams can join now. The manager will start the tournament.','يمكن للفرق الانضمام الآن. سيبدأ المدير البطولة.')),
-        node('div','ar-tools',...(state.teams||[]).map(x=>badge(icon(x.icon),x.name))));
+        mode==='watch'?badge(number(state.teams?.length)+' '+t('teams','فرق')):node('div','ar-tools',...(state.teams||[]).map(x=>badge(icon(x.icon),x.name))));
       if(p==='match_ready')stage.append(node('p','ar-sub',t('The next match starts when the manager is ready.','تبدأ المباراة التالية عندما يكون المدير جاهزاً.')));
       if(p==='exhausted')stage.append(node('p','ar-banner',t('The bank has run out of eligible questions. The manager can add eligible questions and retry.','نفدت الأسئلة المؤهلة. يمكن للمدير إضافة أسئلة ملائمة ثم إعادة المحاولة.')));
     }
@@ -711,7 +716,8 @@ export async function mountArena(ctx, route) {
         actionButton(t('Open spectator view','فتح شاشة الجمهور'),()=>{window.open(url,'_blank','noopener,noreferrer');}));
     }
     const m=(state.matches||[]).find(x=>x.id===state.match_id);
-    const primary=gameView(m),layout=node('div','ar-layout',primary);
+    const showingBracket=mode==='watch'&&(p==='match_ready'?!alternateScene:alternateScene);
+    const primary=showingBracket?node('div','ar-primary',spectatorBracket(state,t,number)):gameView(m),layout=node('div','ar-layout',primary);
     if(mode==='manager' && state.manager){
       const rail=node('aside','ar-rail',managerControls(m),teamTools(),heading(t('Results','النتائج'),
         actionButton(t('View report & export','عرض التقرير وتصديره'),results)),logs());
@@ -722,12 +728,11 @@ export async function mountArena(ctx, route) {
       if(controls){const bar=node('section','host-bar',node('strong','',(p==='active'?t('Waiting for answer lock','بانتظار تثبيت الإجابة'):phaseName(p))+(state.active_team?' · '+teamName(state.active_team):'')),controls);primary.prepend(bar);}
     }
     if(mode==='watch'){
-      const tree=spectatorBracket(state,t,number);
-      if(['match_ready','lobby'].includes(p))primary.prepend(tree);
-      else if(p==='completed'||screen?.active())primary.append(tree);
-      else primary.append(node('details','tv-bracket',node('summary','',t('View tournament bracket','عرض مخطط البطولة')),tree));
+      const bracket=showingBracket;
+      tools.prepend(actionButton(bracket?t('Show match','عرض المباراة'):t('Show bracket','عرض المخطط'),()=>{alternateScene=!alternateScene;render();}));
+      top.append(node('details','screen-tools',node('summary','',t('Display controls','أدوات العرض')),tools));
     }else primary.append(spectatorBracket(state,t,number));
-    if(p==='completed' && state.champion){
+    if(p==='completed' && state.champion && mode!=='watch'){
       const standings=node('ol','ar-list');
       for(const r of state.standings||[])standings.append(node('li','',r.name+' · '+(r.place!=null?t('Place','المركز')+' '+number(r.place):textFor(labels,r.status))));
       primary.append(heading(t('Final standings','الترتيب النهائي'),standings));
